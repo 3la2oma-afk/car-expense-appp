@@ -4,6 +4,7 @@ import android.app.DatePickerDialog;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.text.TextUtils;
+import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.AdapterView;
@@ -445,12 +446,12 @@ public class MainActivity extends AppCompatActivity {
         tvCat.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         tvCat.setText(cat + (TextUtils.isEmpty(note) ? "" : " — " + note));
         tvCat.setTextColor(Color.parseColor("#1C1C1C"));
-        tvCat.setTextSize(14sp);
+        tvCat.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
 
         TextView tvAmt = new TextView(this);
         tvAmt.setText(fmt.format(amt) + " " + currency);
         tvAmt.setTextColor(Color.parseColor("#C62828"));
-        tvAmt.setTextSize(14sp);
+        tvAmt.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
 
         topLine.addView(tvCat);
         topLine.addView(tvAmt);
@@ -458,7 +459,7 @@ public class MainActivity extends AppCompatActivity {
         TextView tvDate = new TextView(this);
         tvDate.setText(date);
         tvDate.setTextColor(Color.parseColor("#777777"));
-        tvDate.setTextSize(12sp);
+        tvDate.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
 
         row.addView(topLine);
         row.addView(tvDate);
@@ -515,12 +516,12 @@ public class MainActivity extends AppCompatActivity {
             tvM.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
             tvM.setText(m);
             tvM.setTextColor(Color.parseColor("#1C1C1C"));
-            tvM.setTextSize(15sp);
+            tvM.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f);
 
             TextView tvSum = new TextView(this);
             tvSum.setText(fmt.format(monthTotals.get(m)) + " " + currency);
             tvSum.setTextColor(Color.parseColor("#C62828"));
-            tvSum.setTextSize(15sp);
+            tvSum.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f);
 
             itemRow.addView(tvM);
             itemRow.addView(tvSum);
