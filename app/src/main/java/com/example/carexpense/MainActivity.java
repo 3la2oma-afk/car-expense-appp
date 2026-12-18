@@ -171,7 +171,7 @@ public class MainActivity extends AppCompatActivity {
 
     private boolean isAppActivated() {
         String saved = prefs.getString(KEY_ACTIVATED_CODE, "");
-        String expected = generateExpectedActivationCode(getDeviceId());
+        String expected = generateExpectedActivationCode(getAmDeviceId());
         return saved != null && !saved.trim().isEmpty() && saved.trim().equalsIgnoreCase(expected);
     }
 
@@ -184,7 +184,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void showActivationDialog() {
-        String deviceId = getDeviceId();
+        String deviceId = getAmDeviceId();
         AlertDialog.Builder builder = new AlertDialog.Builder(this);
         builder.setTitle("تفعيل تطبيق AM Drive");
 
@@ -668,26 +668,8 @@ public class MainActivity extends AppCompatActivity {
         availableMonths.addAll(sorted);
         renderMonthPills();
     }
-
-    private void rebuildMonthsList() {
-        Set<String> set = new LinkedHashSet<>();
-        set.add(getCurrentMonthKey());
-        if (selectedMonthKey != null && !selectedMonthKey.isEmpty()) {
-            set.add(selectedMonthKey);
-        }
-        for (JSONObject item : allExpenses) {
-            String d = item.optString("date", "");
-            if (d.length() >= 7) {
-                set.add(d.substring(0, 7));
-            }
-        }
-        List<String> sorted = new ArrayList<>(set);
-        Collections.sort(sorted, Collections.reverseOrder());
-
-        availableMonths.clear();
-        availableMonths.addAll(sorted);
-        renderMonthPills();
-    }
+        
+    
 
     private void renderMonthPills() {
         if (layoutMonthsContainer == null) return;
