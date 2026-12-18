@@ -2,61 +2,158 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#F5F6F8"
-    android:orientation="vertical"
-    android:layoutDirection="rtl">
+    android:background="#F3F5F8"
+    android:layoutDirection="rtl"
+    android:orientation="vertical">
 
-    <!-- الشريط العلوي الأحمر -->
+    <!-- الهيدر العلوي لـ AM Drive + اختيار الشهر من الشاشة الرئيسية -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="#C62828"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingHorizontal="16dp"
-        android:paddingVertical="14dp">
+        android:background="@drawable/bg_header_am"
+        android:orientation="vertical"
+        android:padding="16dp">
 
-        <TextView
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="مصاريف السيارة"
-            android:textColor="#FFFFFF"
-            android:textSize="20sp"
-            android:textStyle="bold" />
-
-        <Spinner
-            android:id="@+id/spinnerMonthTop"
-            android:layout_width="wrap_content"
-            android:layout_height="38dp"
-            android:background="#FFFFFF"
-            android:paddingHorizontal="8dp" />
-    </LinearLayout>
-
-    <!-- محتوى التبويبات -->
-    <FrameLayout
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1">
-
-        <!-- تبويب 1: المصاريف -->
-        <ScrollView
-            android:id="@+id/tabExpenses"
+        <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:padding="12dp">
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
 
             <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/tvAppTitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="AM Drive"
+                    android:textColor="#FFFFFF"
+                    android:textSize="24sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvAppSubtitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="سجل مصاريف وصيانة السيارة"
+                    android:textColor="#FFCDD2"
+                    android:textSize="13sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_pill_month"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="10dp"
+                android:paddingVertical="4dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="الشهر: "
+                    android:textColor="#8E0000"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+
+                <Spinner
+                    android:id="@+id/spinnerMainMonth"
+                    android:layout_width="wrap_content"
+                    android:layout_height="38dp"
+                    android:minWidth="105dp" />
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- المحتوى الرئيسي -->
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:fillViewport="true">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="14dp">
+
+            <!-- ================= 1. تبويب المصاريف ================= -->
+            <LinearLayout
+                android:id="@+id/sectionExpenses"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical">
 
-                <!-- بطاقة السيارة -->
+                <!-- بطاقة السيارة وصورتها -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="12dp"
-                    android:background="#FFFFFF"
+                    android:background="@drawable/bg_card_am"
+                    android:elevation="2dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:padding="12dp">
+
+                    <ImageView
+                        android:id="@+id/ivCarPhoto"
+                        android:layout_width="98dp"
+                        android:layout_height="78dp"
+                        android:background="@drawable/bg_car_photo"
+                        android:contentDescription="صورة السيارة"
+                        android:padding="2dp"
+                        android:scaleType="centerCrop"
+                        android:src="@android:drawable/ic_menu_camera" />
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:id="@+id/tvCarNamePlate"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="سيارتي • لوحة غير محددة"
+                            android:textColor="#1A1D20"
+                            android:textSize="16sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tvOdometerInfo"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:text="العداد: 0 كم | الزيت القادم: -- كم"
+                            android:textColor="#495057"
+                            android:textSize="13sp" />
+
+                        <TextView
+                            android:id="@+id/tvOilStatusBadge"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="6dp"
+                            android:text="اضغط الصورة لتغييرها • حدد موعد غيار الزيت"
+                            android:textColor="#2E7D32"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <!-- بطاقة مجموع الشهر المختار وتفصيل البنود -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:background="@drawable/bg_card_am"
                     android:elevation="2dp"
                     android:orientation="vertical"
                     android:padding="14dp">
@@ -67,552 +164,91 @@
                         android:gravity="center_vertical"
                         android:orientation="horizontal">
 
-                        <TextView
-                            android:id="@+id/tvCarName"
+                        <LinearLayout
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="سيارتي"
-                            android:textColor="#1C1C1C"
-                            android:textSize="18sp"
-                            android:textStyle="bold" />
+                            android:orientation="vertical">
 
-                        <TextView
-                            android:id="@+id/tvCarPlate"
+                            <TextView
+                                android:id="@+id/tvSelectedMonthLabel"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="مصاريف الشهر المختار"
+                                android:textColor="#6C757D"
+                                android:textSize="13sp" />
+
+                            <TextView
+                                android:id="@+id/tvMonthTotal"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:text="0"
+                                android:textColor="#C62828"
+                                android:textSize="26sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+
+                        <Button
+                            android:id="@+id/btnAddExpense"
                             android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:background="#FFEBEE"
-                            android:paddingHorizontal="10dp"
-                            android:paddingVertical="4dp"
-                            android:text="غير محدد"
-                            android:textColor="#C62828"
+                            android:layout_height="44dp"
+                            android:backgroundTint="#C62828"
+                            android:text="+ إضافة مصروف"
+                            android:textColor="#FFFFFF"
                             android:textSize="13sp"
                             android:textStyle="bold" />
                     </LinearLayout>
 
-                    <LinearLayout
+                    <View
                         android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
-                        android:orientation="horizontal">
-
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_marginEnd="6dp"
-                            android:layout_weight="1"
-                            android:background="#F9F9F9"
-                            android:orientation="vertical"
-                            android:padding="10dp">
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="العداد الحالي"
-                                android:textColor="#666666"
-                                android:textSize="12sp" />
-
-                            <TextView
-                                android:id="@+id/tvCurrentOdometer"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="4dp"
-                                android:text="0 كم"
-                                android:textColor="#C62828"
-                                android:textSize="16sp"
-                                android:textStyle="bold" />
-                        </LinearLayout>
-
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="6dp"
-                            android:layout_weight="1"
-                            android:background="#F9F9F9"
-                            android:orientation="vertical"
-                            android:padding="10dp">
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="تغيير الزيت القادم"
-                                android:textColor="#666666"
-                                android:textSize="12sp" />
-
-                            <TextView
-                                android:id="@+id/tvNextOil"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="4dp"
-                                android:text="5,000 كم"
-                                android:textColor="#1C1C1C"
-                                android:textSize="16sp"
-                                android:textStyle="bold" />
-                        </LinearLayout>
-                    </LinearLayout>
-                </LinearLayout>
-
-                <!-- بطاقة ملخص الشهر والبنود -->
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginBottom="12dp"
-                    android:background="#FFFFFF"
-                    android:elevation="2dp"
-                    android:orientation="vertical"
-                    android:padding="14dp">
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
-
-                        <TextView
-                            android:id="@+id/tvMonthTitle"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:text="مصروف الشهر"
-                            android:textColor="#1C1C1C"
-                            android:textSize="15sp"
-                            android:textStyle="bold" />
-
-                        <TextView
-                            android:id="@+id/tvMonthTotal"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="0 ل.س"
-                            android:textColor="#C62828"
-                            android:textSize="20sp"
-                            android:textStyle="bold" />
-                    </LinearLayout>
-
-                    <!-- الصف الأول: وقود + غسيل (البنود الثابتة الرئيسية) -->
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
-                        android:orientation="horizontal">
-
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_marginEnd="6dp"
-                            android:layout_weight="1"
-                            android:background="#FFF5F5"
-                            android:orientation="horizontal"
-                            android:padding="10dp">
-
-                            <TextView
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_weight="1"
-                                android:text="وقود"
-                                android:textColor="#C62828"
-                                android:textStyle="bold" />
-
-                            <TextView
-                                android:id="@+id/tvCatFuel"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="0"
-                                android:textColor="#1C1C1C"
-                                android:textStyle="bold" />
-                        </LinearLayout>
-
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="6dp"
-                            android:layout_weight="1"
-                            android:background="#FFF5F5"
-                            android:orientation="horizontal"
-                            android:padding="10dp">
-
-                            <TextView
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_weight="1"
-                                android:text="غسيل"
-                                android:textColor="#C62828"
-                                android:textStyle="bold" />
-
-                            <TextView
-                                android:id="@+id/tvCatWash"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="0"
-                                android:textColor="#1C1C1C"
-                                android:textStyle="bold" />
-                        </LinearLayout>
-                    </LinearLayout>
-
-                    <!-- الصف الثاني: زيوت وفلاتر + إصلاحات -->
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:orientation="horizontal">
-
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_marginEnd="6dp"
-                            android:layout_weight="1"
-                            android:background="#F8F9FA"
-                            android:orientation="horizontal"
-                            android:padding="10dp">
-
-                            <TextView
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_weight="1"
-                                android:text="زيوت وفلاتر"
-                                android:textColor="#333333" />
-
-                            <TextView
-                                android:id="@+id/tvCatOil"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="0"
-                                android:textColor="#1C1C1C"
-                                android:textStyle="bold" />
-                        </LinearLayout>
-
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="6dp"
-                            android:layout_weight="1"
-                            android:background="#F8F9FA"
-                            android:orientation="horizontal"
-                            android:padding="10dp">
-
-                            <TextView
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_weight="1"
-                                android:text="إصلاحات"
-                                android:textColor="#333333" />
-
-                            <TextView
-                                android:id="@+id/tvCatRepair"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="0"
-                                android:textColor="#1C1C1C"
-                                android:textStyle="bold" />
-                        </LinearLayout>
-                    </LinearLayout>
-
-                    <!-- الصف الثالث: إطارات + أخرى -->
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:orientation="horizontal">
-
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_marginEnd="6dp"
-                            android:layout_weight="1"
-                            android:background="#F8F9FA"
-                            android:orientation="horizontal"
-                            android:padding="10dp">
-
-                            <TextView
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_weight="1"
-                                android:text="إطارات"
-                                android:textColor="#333333" />
-
-                            <TextView
-                                android:id="@+id/tvCatTires"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="0"
-                                android:textColor="#1C1C1C"
-                                android:textStyle="bold" />
-                        </LinearLayout>
-
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="6dp"
-                            android:layout_weight="1"
-                            android:background="#F8F9FA"
-                            android:orientation="horizontal"
-                            android:padding="10dp">
-
-                            <TextView
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_weight="1"
-                                android:text="أخرى"
-                                android:textColor="#333333" />
-
-                            <TextView
-                                android:id="@+id/tvCatOther"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="0"
-                                android:textColor="#1C1C1C"
-                                android:textStyle="bold" />
-                        </LinearLayout>
-                    </LinearLayout>
-                </LinearLayout>
-
-                <!-- بطاقة إضافة مصروف جديد -->
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginBottom="12dp"
-                    android:background="#FFFFFF"
-                    android:elevation="2dp"
-                    android:orientation="vertical"
-                    android:padding="14dp">
+                        android:layout_height="1dp"
+                        android:layout_marginVertical="10dp"
+                        android:background="#ECEFF1" />
 
                     <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="إضافة مصروف جديد"
-                        android:textColor="#1C1C1C"
-                        android:textSize="16sp"
-                        android:textStyle="bold" />
-
-                    <LinearLayout
+                        android:id="@+id/tvCategoryBreakdown"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
-                        android:orientation="horizontal">
-
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_marginEnd="6dp"
-                            android:layout_weight="1"
-                            android:orientation="vertical">
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="البند"
-                                android:textColor="#555555"
-                                android:textSize="12sp" />
-
-                            <Spinner
-                                android:id="@+id/spinnerCategory"
-                                android:layout_width="match_parent"
-                                android:layout_height="44dp"
-                                android:layout_marginTop="4dp"
-                                android:background="#F5F6F8" />
-                        </LinearLayout>
-
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="6dp"
-                            android:layout_weight="1"
-                            android:orientation="vertical">
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="المبلغ"
-                                android:textColor="#555555"
-                                android:textSize="12sp" />
-
-                            <EditText
-                                android:id="@+id/etAmount"
-                                android:layout_width="match_parent"
-                                android:layout_height="44dp"
-                                android:layout_marginTop="4dp"
-                                android:background="#F5F6F8"
-                                android:hint="0"
-                                android:inputType="numberDecimal"
-                                android:paddingHorizontal="10dp" />
-                        </LinearLayout>
-                    </LinearLayout>
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
-                        android:orientation="horizontal">
-
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_marginEnd="6dp"
-                            android:layout_weight="1"
-                            android:orientation="vertical">
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="التاريخ"
-                                android:textColor="#555555"
-                                android:textSize="12sp" />
-
-                            <EditText
-                                android:id="@+id/etDate"
-                                android:layout_width="match_parent"
-                                android:layout_height="44dp"
-                                android:layout_marginTop="4dp"
-                                android:background="#F5F6F8"
-                                android:focusable="false"
-                                android:paddingHorizontal="10dp" />
-                        </LinearLayout>
-
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="6dp"
-                            android:layout_weight="1"
-                            android:orientation="vertical">
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="العداد الآن (اختياري)"
-                                android:textColor="#555555"
-                                android:textSize="12sp" />
-
-                            <EditText
-                                android:id="@+id/etOdometerInput"
-                                android:layout_width="match_parent"
-                                android:layout_height="44dp"
-                                android:layout_marginTop="4dp"
-                                android:background="#F5F6F8"
-                                android:hint="كم"
-                                android:inputType="number"
-                                android:paddingHorizontal="10dp" />
-                        </LinearLayout>
-                    </LinearLayout>
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
-                        android:text="ملاحظة (اختياري)"
-                        android:textColor="#555555"
-                        android:textSize="12sp" />
-
-                    <EditText
-                        android:id="@+id/etNote"
-                        android:layout_width="match_parent"
-                        android:layout_height="44dp"
-                        android:layout_marginTop="4dp"
-                        android:background="#F5F6F8"
-                        android:hint="مثال: تعبئة بنزين، غسيل خارجي..."
-                        android:inputType="text"
-                        android:paddingHorizontal="10dp" />
-
-                    <Button
-                        android:id="@+id/btnSaveExpense"
-                        android:layout_width="match_parent"
-                        android:layout_height="48dp"
-                        android:layout_marginTop="14dp"
-                        android:backgroundTint="#C62828"
-                        android:text="+ حفظ المصروف"
-                        android:textColor="#FFFFFF"
-                        android:textSize="15sp"
-                        android:textStyle="bold" />
+                        android:lineSpacingExtra="4dp"
+                        android:text="وقود: 0 | غسيل: 0 | زيوت وفلاتر: 0\nإصلاحات: 0 | إطارات: 0 | أخرى: 0"
+                        android:textColor="#212529"
+                        android:textSize="13sp" />
                 </LinearLayout>
-
-                <!-- بطاقة سجل مصاريف الشهر -->
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:background="#FFFFFF"
-                    android:elevation="2dp"
-                    android:orientation="vertical"
-                    android:padding="14dp">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="سجل مصاريف الشهر (اضغط مطولاً للحذف)"
-                        android:textColor="#1C1C1C"
-                        android:textSize="15sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:id="@+id/tvEmptyExpenses"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
-                        android:gravity="center"
-                        android:padding="12dp"
-                        android:text="لا توجد مصاريف مسجلة لهذا الشهر بعد."
-                        android:textColor="#777777" />
-
-                    <LinearLayout
-                        android:id="@+id/containerExpensesList"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:orientation="vertical" />
-                </LinearLayout>
-            </LinearLayout>
-        </ScrollView>
-
-        <!-- تبويب 2: مقارنة الأشهر -->
-        <ScrollView
-            android:id="@+id/tabCompare"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:padding="12dp"
-            android:visibility="gone">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:background="#FFFFFF"
-                android:elevation="2dp"
-                android:orientation="vertical"
-                android:padding="14dp">
 
                 <TextView
-                    android:layout_width="wrap_content"
+                    android:id="@+id/tvMonthListTitle"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="مقارنة الأشهر"
-                    android:textColor="#C62828"
-                    android:textSize="18sp"
+                    android:layout_marginTop="14dp"
+                    android:layout_marginBottom="6dp"
+                    android:text="سجل مصاريف الشهر (اضغط للتعديل - مطوّل للحذف)"
+                    android:textColor="#343A40"
+                    android:textSize="13sp"
                     android:textStyle="bold" />
 
                 <LinearLayout
-                    android:id="@+id/containerCompareList"
+                    android:id="@+id/containerExpensesList"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
                     android:orientation="vertical" />
             </LinearLayout>
-        </ScrollView>
 
-        <!-- تبويب 3: الإعدادات -->
-        <ScrollView
-            android:id="@+id/tabSettings"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:padding="12dp"
-            android:visibility="gone">
-
+            <!-- ================= 2. تبويب المقارنة التفصيلية ================= -->
             <LinearLayout
+                android:id="@+id/sectionCompare"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:background="#FFFFFF"
+                android:background="@drawable/bg_card_am"
                 android:elevation="2dp"
                 android:orientation="vertical"
-                android:padding="14dp">
+                android:padding="14dp"
+                android:visibility="gone">
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="إعدادات السيارة"
+                    android:text="مقارنة الأشهر التفصيلية"
                     android:textColor="#C62828"
                     android:textSize="18sp"
                     android:textStyle="bold" />
@@ -620,100 +256,197 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:text="اختر الشهر الأول:"
+                    android:textColor="#212529"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+
+                <Spinner
+                    android:id="@+id/spinnerCompareMonth1"
+                    android:layout_width="match_parent"
+                    android:layout_height="42dp"
+                    android:layout_marginTop="4dp" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:text="اختر الشهر الثاني:"
+                    android:textColor="#212529"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+
+                <Spinner
+                    android:id="@+id/spinnerCompareMonth2"
+                    android:layout_width="match_parent"
+                    android:layout_height="42dp"
+                    android:layout_marginTop="4dp" />
+
+                <Button
+                    android:id="@+id/btnRunCompare"
+                    android:layout_width="match_parent"
+                    android:layout_height="44dp"
                     android:layout_marginTop="12dp"
-                    android:text="نوع / اسم السيارة"
-                    android:textColor="#555555"
-                    android:textSize="12sp" />
+                    android:backgroundTint="#C62828"
+                    android:text="عرض المقارنة التفصيلية"
+                    android:textColor="#FFFFFF"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
 
-                <EditText
-                    android:id="@+id/etCarNameInput"
+                <View
                     android:layout_width="match_parent"
-                    android:layout_height="44dp"
-                    android:layout_marginTop="4dp"
-                    android:background="#F5F6F8"
-                    android:hint="مثال: فولكس فاجن غولف 4"
-                    android:paddingHorizontal="10dp" />
+                    android:layout_height="1dp"
+                    android:layout_marginVertical="12dp"
+                    android:background="#ECEFF1" />
+
+                <TextView
+                    android:id="@+id/tvCompareResult"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:lineSpacingExtra="5dp"
+                    android:text="اختر شهرين واضغط زر المقارنة لعرض المجموع والفرق وتفصيل كل بند."
+                    android:textColor="#212529"
+                    android:textSize="13sp" />
+            </LinearLayout>
+
+            <!-- ================= 3. تبويب الإعدادات والنسخة الاحتياطية ================= -->
+            <LinearLayout
+                android:id="@+id/sectionSettings"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_card_am"
+                android:elevation="2dp"
+                android:orientation="vertical"
+                android:padding="14dp"
+                android:visibility="gone">
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    android:text="رقم السيارة / اللوحة"
-                    android:textColor="#555555"
-                    android:textSize="12sp" />
+                    android:text="بيانات السيارة وتنبيه غيار الزيت"
+                    android:textColor="#C62828"
+                    android:textSize="18sp"
+                    android:textStyle="bold" />
 
                 <EditText
-                    android:id="@+id/etCarPlateInput"
+                    android:id="@+id/etCarName"
                     android:layout_width="match_parent"
                     android:layout_height="44dp"
-                    android:layout_marginTop="4dp"
-                    android:background="#F5F6F8"
-                    android:hint="مثال: دمشق 929299"
-                    android:paddingHorizontal="10dp" />
+                    android:layout_marginTop="10dp"
+                    android:hint="اسم السيارة (مثال: Golf 4)"
+                    android:inputType="text" />
+
+                <EditText
+                    android:id="@+id/etCarPlate"
+                    android:layout_width="match_parent"
+                    android:layout_height="44dp"
+                    android:layout_marginTop="8dp"
+                    android:hint="رقم اللوحة"
+                    android:inputType="text" />
+
+                <EditText
+                    android:id="@+id/etCurrency"
+                    android:layout_width="match_parent"
+                    android:layout_height="44dp"
+                    android:layout_marginTop="8dp"
+                    android:hint="العملة (مثال: USD أو ل.س)"
+                    android:inputType="text" />
+
+                <EditText
+                    android:id="@+id/etOdometer"
+                    android:layout_width="match_parent"
+                    android:layout_height="44dp"
+                    android:layout_marginTop="8dp"
+                    android:hint="العداد الحالي (كم)"
+                    android:inputType="number" />
+
+                <EditText
+                    android:id="@+id/etNextOilKm"
+                    android:layout_width="match_parent"
+                    android:layout_height="44dp"
+                    android:layout_marginTop="8dp"
+                    android:hint="عداد غيار الزيت القادم (كم)"
+                    android:inputType="number" />
 
                 <TextView
-                    android:layout_width="wrap_content"
+                    android:id="@+id/tvSelectedRingtone"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
-                    android:text="العداد الحالي (كم)"
-                    android:textColor="#555555"
-                    android:textSize="12sp" />
+                    android:text="نغمة التنبيه: النغمة الافتراضية"
+                    android:textColor="#343A40"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
 
-                <EditText
-                    android:id="@+id/etOdometerSetting"
+                <Button
+                    android:id="@+id/btnPickRingtone"
                     android:layout_width="match_parent"
-                    android:layout_height="44dp"
-                    android:layout_marginTop="4dp"
-                    android:background="#F5F6F8"
-                    android:inputType="number"
-                    android:paddingHorizontal="10dp" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    android:text="عداد تغيير الزيت القادم (كم)"
-                    android:textColor="#555555"
-                    android:textSize="12sp" />
-
-                <EditText
-                    android:id="@+id/etNextOilSetting"
-                    android:layout_width="match_parent"
-                    android:layout_height="44dp"
-                    android:layout_marginTop="4dp"
-                    android:background="#F5F6F8"
-                    android:inputType="number"
-                    android:paddingHorizontal="10dp" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    android:text="العملة"
-                    android:textColor="#555555"
-                    android:textSize="12sp" />
-
-                <EditText
-                    android:id="@+id/etCurrencySetting"
-                    android:layout_width="match_parent"
-                    android:layout_height="44dp"
-                    android:layout_marginTop="4dp"
-                    android:background="#F5F6F8"
-                    android:hint="ل.س"
-                    android:paddingHorizontal="10dp" />
+                    android:layout_height="42dp"
+                    android:layout_marginTop="6dp"
+                    android:backgroundTint="#455A64"
+                    android:text="اختيار نغمة تنبيه غيار الزيت"
+                    android:textColor="#FFFFFF"
+                    android:textSize="13sp" />
 
                 <Button
                     android:id="@+id/btnSaveSettings"
                     android:layout_width="match_parent"
-                    android:layout_height="48dp"
-                    android:layout_marginTop="16dp"
+                    android:layout_height="44dp"
+                    android:layout_marginTop="10dp"
                     android:backgroundTint="#C62828"
-                    android:text="حفظ إعدادات السيارة"
+                    android:text="حفظ الإعدادات وفحص التنبيه"
                     android:textColor="#FFFFFF"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:layout_marginVertical="14dp"
+                    android:background="#ECEFF1" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="النسخة الاحتياطية والاستعادة (JSON)"
+                    android:textColor="#C62828"
+                    android:textSize="17sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="تُحفظ في ملف تختاره في ذاكرة الهاتف وتبقى حتى بعد حذف التطبيق."
+                    android:textColor="#495057"
+                    android:textSize="12sp" />
+
+                <Button
+                    android:id="@+id/btnBackupJson"
+                    android:layout_width="match_parent"
+                    android:layout_height="44dp"
+                    android:layout_marginTop="10dp"
+                    android:backgroundTint="#1565C0"
+                    android:text="تصدير نسخة احتياطية (JSON)"
+                    android:textColor="#FFFFFF"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+
+                <Button
+                    android:id="@+id/btnRestoreJson"
+                    android:layout_width="match_parent"
+                    android:layout_height="44dp"
+                    android:layout_marginTop="8dp"
+                    android:backgroundTint="#2E7D32"
+                    android:text="استعادة نسخة احتياطية (JSON)"
+                    android:textColor="#FFFFFF"
+                    android:textSize="13sp"
                     android:textStyle="bold" />
             </LinearLayout>
-        </ScrollView>
-    </FrameLayout>
+
+        </LinearLayout>
+    </ScrollView>
 
     <!-- شريط التنقل السفلي -->
     <LinearLayout
@@ -724,34 +457,35 @@
         android:orientation="horizontal">
 
         <Button
-            android:id="@+id/navExpenses"
+            android:id="@+id/btnTabExpenses"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
-            android:backgroundTint="#FFEBEE"
+            android:backgroundTint="#C62828"
             android:text="المصاريف"
-            android:textColor="#C62828"
+            android:textColor="#FFFFFF"
             android:textSize="13sp"
             android:textStyle="bold" />
 
         <Button
-            android:id="@+id/navCompare"
+            android:id="@+id/btnTabCompare"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
-            android:backgroundTint="#FFFFFF"
-            android:text="مقارنة الأشهر"
-            android:textColor="#555555"
+            android:backgroundTint="#F1F3F5"
+            android:text="المقارنة"
+            android:textColor="#212529"
             android:textSize="13sp" />
 
         <Button
-            android:id="@+id/navSettings"
+            android:id="@+id/btnTabSettings"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
-            android:backgroundTint="#FFFFFF"
+            android:backgroundTint="#F1F3F5"
             android:text="الإعدادات"
-            android:textColor="#555555"
+            android:textColor="#212529"
             android:textSize="13sp" />
     </LinearLayout>
+
 </LinearLayout>
