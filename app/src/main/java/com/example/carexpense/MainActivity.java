@@ -434,7 +434,86 @@ public class MainActivity extends AppCompatActivity {
         EditText etIntervalKm = new EditText(this);
         etIntervalKm.setHint("ممشى الزيت المسموح (كم، مثال: 5000)");
         etIntervalKm.setInputType(InputType.TYPE_CLASS_NUMBER);
-        etIntervalKm.setText(String.valueOf(prefs.getInt(
+         etIntervalKm.setText(String.valueOf(prefs.getInt(KEY_OIL_INTERVAL_KM, 5000)));
+            box.addView(etIntervalKm);
+
+        EditText etThresholdKm = new EditText(this);
+        etThresholdKm.setHint("تنبيه قبل انتهاء الزيت بـ (كم، مثال: 500)");
+        etThresholdKm.setInputType(InputType.TYPE_CLASS_NUMBER);
+        etThresholdKm.setText(String.valueOf(prefs.getInt(KEY_OIL_ALERT_THRESHOLD, 500)));
+        box.addView(etThresholdKm);
+
+        builder.setView(scroll);
+
+        builder.setPositiveButton("حفظ", (dialog, which) -> {
+            String name = etName.getText().toString().trim();
+            String model = etModel.getText().toString().trim();
+            String plate = etPlate.getText().toString().trim();
+
+            int currentKm = parseIntSafe(etCurrentKm.getText().toString().trim(), 0);
+            int lastOilKm = parseIntSafe(etLastOilKm.getText().toString().trim(), 0);
+            int intervalKm = Math.max(500, parseIntSafe(etIntervalKm.getText().toString().trim(), 5000));
+            int thresholdKm = Math.max(50, parseIntSafe(etThresholdKm.getText().toString().trim(), 500));
+
+            prefs.edit()
+                    .putString(KEY_CAR_NAME, name.isEmpty() ? "Golf 4" : name)
+                    .putString(KEY_CAR_MODEL, model)
+                    .putString(KEY_CAR_PLATE, plate)
+                    .putInt(KEY_CURRENT_KM, currentKm)
+                    .putInt(KEY_LAST_OIL_KM, lastOilKm)
+                    .putInt(KEY_OIL_INTERVAL_KM, intervalKm)
+                    .putInt(KEY_OIL_ALERT_THRESHOLD, thresholdKm)
+                    .apply();
+
+            loadCarProfile();
+            refreshDashboard();
+            checkOilAlerts(true);
+            Toast.makeText(this, "تم حفظ بيانات السيارة", Toast.LENGTH_SHORT).show();
+        });
+
+        builder.setNegativeButton("إلغاء", null);
+        builder.show();
+    }
+
+    private void updateOilStatusCard() {
+        int currentKm = prefs.getInt(KEY_CURRENT_KM, 0);
+        int lastOilKm = prefs.getInt(KEY_LAST_OIL_KM, 0);
+        int intervalKm = prefs.getInt(KEY_OIL_INTERVAL_KM, 5000);
+        int thresholdKm = prefs.getInt(KEY_OIL_ALERT_THRESHOLD, 500);
+        String lastOilDate = prefs.getString(KEY_LAST_OIL_DATE, "");
+
+        int nextOilKm = lastOilKm + intervalKm;
+        int remainingKm = nextOilKm - currentKm;
+
+        if (tvCurrentKmInfo != null) {
+            String info = "العداد: " + currentKm + " كم | آخر زيت: " + lastOilKm + " كم | التالي: " + nextOilKm + " كم";
+            if (!lastOilDate.isEmpty()) {
+                info += " (" + lastOilDate + ")";
+            }
+            tvCurrentKmInfo.setText(info);
+        }
+
+        if (tvOilStatusTitle != null && tvOilStatusSubtitle != null) {
+            if (currentKm == 0 && lastOilKm == 0) {
+                tvOilStatusTitle.setText("حالة الزيت: غير محددة");
+                tvOilStatusSubtitle.setText("أدخل عداد السيارة وآخر تغيير زيت لمتابعة التنبيهات");
+                tvOilStatusTitle.setTextColor(Color.parseColor("#334155"));
+            } else if (remainingKm <= 0) {
+                tvOilStatusTitle.setText("تنبيه: انتهى موعد تغيير الزيت!");
+                tvOilStatusSubtitle.setText("تجاوزت الموعد المحدد بـ " + Math.abs(remainingKm) + " كم");
+                tvOilStatusTitle.setTextColor(Color.parseColor("#B91C1C"));
+            } else if (remainingKm <= thresholdKm) {
+                tvOilStatusTitle.setText("تنبيه: اقترب موعد تغيير الزيت");
+                tvOilStatusSubtitle.setText("المتبقي حوالي " + remainingKm + " كم فقط");
+                tvOilStatusTitle.setTextColor(Color.parseColor("#B45309"));
+            } else {
+                tvOilStatusTitle.setText("حالة الزيت: ممتاز");
+                tvOilStatusSubtitle.setText("المتبقي حتى التغيير القادم: " + remainingKm + " كم");
+                tvOilStatusTitle.setTextColor(Color.parseColor("#15803D"));
+            }
+        }
+    }
+
     private void updateOilStatusCard() {
         int currentKm = prefs.getInt(KEY_CURRENT_KM, 0);
         int lastOilKm = prefs.getInt(KEY_LAST_OIL_KM, 0);
