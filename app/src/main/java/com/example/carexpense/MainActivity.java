@@ -1,199 +1,315 @@
 package com.example.carexpense;
 
-import android.app.DatePickerDialog;
+import android.app.AlertDialog;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.res.ColorStateList;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Color;
+import android.graphics.Typeface;
+import android.media.AudioAttributes;
+import android.media.Ringtone;
+import android.media.RingtoneManager;
+import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
-import android.text.TextUtils;
-import android.util.TypedValue;
-import android.view.Gravity;
+import android.text.InputType;
 import android.view.View;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.ScrollView;
 import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import androidx.appcompat.app.AlertDialog;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.app.NotificationCompat;
 
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-import java.text.DecimalFormat;
+import java.io.BufferedReader;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.io.OutputStream;
+import java.io.OutputStreamWriter;
+import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
-import java.util.Calendar;
 import java.util.Collections;
-import java.util.HashMap;
+import java.util.Date;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 public class MainActivity extends AppCompatActivity {
 
-    private static final String PREFS_NAME = "car_expense_prefs";
-    private static final String KEY_EXPENSES = "expenses_json";
+    private static final String PREFS_NAME = "am_drive_prefs";
+    private static final String KEY_EXPENSES_JSON = "expenses_json";
     private static final String KEY_CAR_NAME = "car_name";
     private static final String KEY_CAR_PLATE = "car_plate";
-    private static final String KEY_ODOMETER = "odometer";
-    private static final String KEY_NEXT_OIL = "next_oil";
     private static final String KEY_CURRENCY = "currency";
+    private static final String KEY_ODOMETER = "odometer";
+    private static final String KEY_NEXT_OIL_KM = "next_oil_km";
+    private static final String KEY_RINGTONE_URI = "oil_ringtone_uri";
+    private static final String KEY_LAST_OIL_ALERT_KM = "last_oil_alert_km";
+    private static final String CAR_PHOTO_FILE = "am_drive_car_photo.jpg";
+    private static final String OIL_CHANNEL_BASE = "am_drive_oil_channel_";
+    private static final int OIL_NOTIFICATION_ID = 1001;
 
     private static final String[] CATEGORIES = {
             "وقود", "غسيل", "زيوت وفلاتر", "إصلاحات", "إطارات", "أخرى"
     };
 
-    private ScrollView tabExpenses, tabCompare, tabSettings;
-    private Button navExpenses, navCompare, navSettings;
+    private SharedPreferences prefs;
 
-    private Spinner spinnerMonthTop, spinnerCategory;
-    private TextView tvCarName, tvCarPlate, tvCurrentOdometer, tvNextOil;
-    private TextView tvMonthTitle, tvMonthTotal;
-    private TextView tvCatFuel, tvCatWash, tvCatOil, tvCatRepair, tvCatTires, tvCatOther;
-    private TextView tvEmptyExpenses;
+    // عناصر الهيدر والشاشة الرئيسية
+    private Spinner spinnerMainMonth;
+    private ImageView ivCarPhoto;
+    private TextView tvCarNamePlate, tvOdometerInfo, tvOilStatusBadge;
+    private TextView tvSelectedMonthLabel, tvMonthTotal, tvCategoryBreakdown;
+    private LinearLayout containerExpensesList;
+    private Button btnAddExpense;
 
-    private EditText etAmount, etDate, etOdometerInput, etNote;
-    private Button btnSaveExpense;
-    private LinearLayout containerExpensesList, containerCompareList;
+    // عناصر المقارنة
+    private Spinner spinnerCompareMonth1, spinnerCompareMonth2;
+    private Button btnRunCompare;
+    private TextView tvCompareResult;
 
-    private EditText etCarNameInput, etCarPlateInput, etOdometerSetting, etNextOilSetting, etCurrencySetting;
-    private Button btnSaveSettings;
+    // عناصر الإعدادات والنسخة الاحتياطية
+    private EditText etCarName, etCarPlate, etCurrency, etOdometer, etNextOilKm;
+    private TextView tvSelectedRingtone;
+    private Button btnPickRingtone, btnSaveSettings, btnBackupJson, btnRestoreJson;
 
+    // التبويبات والأقسام
+    private LinearLayout sectionExpenses, sectionCompare, sectionSettings;
+    private Button btnTabExpenses, btnTabCompare, btnTabSettings;
+
+    // البيانات
     private final List<JSONObject> allExpenses = new ArrayList<>();
-    private final List<String> availableMonths = new ArrayList<>();
-    private String selectedMonth;
-    private String selectedDateFormatted;
-    private String currency = "ل.س";
+    private String selectedMonth = "";
+    private boolean isUpdatingMonthSpinner = false;
+
+    private final ActivityResultLauncher<String> pickCarImageLauncher =
+            registerForActivityResult(new ActivityResultContracts.GetContent(), this::handlePickedCarImage);
+
+    private final ActivityResultLauncher<Intent> pickRingtoneLauncher =
+            registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
+                if (result.getResultCode() == RESULT_OK && result.getData() != null) {
+                    Uri uri = result.getData().getParcelableExtra(RingtoneManager.EXTRA_RINGTONE_PICKED_URI);
+                    if (uri != null) {
+                        prefs.edit().putString(KEY_RINGTONE_URI, uri.toString()).apply();
+                    } else {
+                        prefs.edit().remove(KEY_RINGTONE_URI).apply();
+                    }
+                    refreshRingtoneLabel();
+                    Toast.makeText(this, "تم تحديث نغمة تنبيه غيار الزيت", Toast.LENGTH_SHORT).show();
+                }
+            });
+
+    private final ActivityResultLauncher<String> createBackupJsonLauncher =
+            registerForActivityResult(new ActivityResultContracts.CreateDocument("application/json"), this::writeBackupToUri);
+
+    private final ActivityResultLauncher<String[]> openBackupJsonLauncher =
+            registerForActivityResult(new ActivityResultContracts.OpenDocument(), this::readBackupFromUri);
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
 
-        bindViews();
-        loadCarSettings();
+        prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+
+        initViews();
         loadExpensesFromPrefs();
+        setupTabs();
+        setupCarCard();
+        setupAddExpenseButton();
+        setupCompareSection();
+        setupSettingsAndBackupSection();
 
-        Calendar now = Calendar.getInstance();
-        String currentMonth = new SimpleDateFormat("yyyy-MM", Locale.US).format(now.getTime());
-        selectedDateFormatted = new SimpleDateFormat("MM/dd/yyyy", Locale.US).format(now.getTime());
-        etDate.setText(selectedDateFormatted);
+        String currentMonth = new SimpleDateFormat("yyyy-MM", Locale.US).format(new Date());
+        selectedMonth = currentMonth;
 
-        rebuildMonthsList(currentMonth);
-        setupSpinners();
-        setupDatePicker();
-        setupNavigation();
-        setupActions();
-
-        refreshAllUI();
+        refreshAllMonthsSpinners(currentMonth);
+        refreshCarCard();
+        loadSettingsFields();
+        refreshRingtoneLabel();
+        refreshSelectedMonthDashboard();
+        checkOilReminder(false);
     }
 
-    private void bindViews() {
-        tabExpenses = findViewById(R.id.tabExpenses);
-        tabCompare = findViewById(R.id.tabCompare);
-        tabSettings = findViewById(R.id.tabSettings);
-
-        navExpenses = findViewById(R.id.navExpenses);
-        navCompare = findViewById(R.id.navCompare);
-        navSettings = findViewById(R.id.navSettings);
-
-        spinnerMonthTop = findViewById(R.id.spinnerMonthTop);
-        spinnerCategory = findViewById(R.id.spinnerCategory);
-
-        tvCarName = findViewById(R.id.tvCarName);
-        tvCarPlate = findViewById(R.id.tvCarPlate);
-        tvCurrentOdometer = findViewById(R.id.tvCurrentOdometer);
-        tvNextOil = findViewById(R.id.tvNextOil);
-
-        tvMonthTitle = findViewById(R.id.tvMonthTitle);
+    private void initViews() {
+        spinnerMainMonth = findViewById(R.id.spinnerMainMonth);
+        ivCarPhoto = findViewById(R.id.ivCarPhoto);
+        tvCarNamePlate = findViewById(R.id.tvCarNamePlate);
+        tvOdometerInfo = findViewById(R.id.tvOdometerInfo);
+        tvOilStatusBadge = findViewById(R.id.tvOilStatusBadge);
+        tvSelectedMonthLabel = findViewById(R.id.tvSelectedMonthLabel);
         tvMonthTotal = findViewById(R.id.tvMonthTotal);
-
-        tvCatFuel = findViewById(R.id.tvCatFuel);
-        tvCatWash = findViewById(R.id.tvCatWash);
-        tvCatOil = findViewById(R.id.tvCatOil);
-        tvCatRepair = findViewById(R.id.tvCatRepair);
-        tvCatTires = findViewById(R.id.tvCatTires);
-        tvCatOther = findViewById(R.id.tvCatOther);
-
-        tvEmptyExpenses = findViewById(R.id.tvEmptyExpenses);
-        etAmount = findViewById(R.id.etAmount);
-        etDate = findViewById(R.id.etDate);
-        etOdometerInput = findViewById(R.id.etOdometerInput);
-        etNote = findViewById(R.id.etNote);
-        btnSaveExpense = findViewById(R.id.btnSaveExpense);
+        tvCategoryBreakdown = findViewById(R.id.tvCategoryBreakdown);
         containerExpensesList = findViewById(R.id.containerExpensesList);
-        containerCompareList = findViewById(R.id.containerCompareList);
+        btnAddExpense = findViewById(R.id.btnAddExpense);
 
-        etCarNameInput = findViewById(R.id.etCarNameInput);
-        etCarPlateInput = findViewById(R.id.etCarPlateInput);
-        etOdometerSetting = findViewById(R.id.etOdometerSetting);
-        etNextOilSetting = findViewById(R.id.etNextOilSetting);
-        etCurrencySetting = findViewById(R.id.etCurrencySetting);
+        spinnerCompareMonth1 = findViewById(R.id.spinnerCompareMonth1);
+        spinnerCompareMonth2 = findViewById(R.id.spinnerCompareMonth2);
+        btnRunCompare = findViewById(R.id.btnRunCompare);
+        tvCompareResult = findViewById(R.id.tvCompareResult);
+
+        etCarName = findViewById(R.id.etCarName);
+        etCarPlate = findViewById(R.id.etCarPlate);
+        etCurrency = findViewById(R.id.etCurrency);
+        etOdometer = findViewById(R.id.etOdometer);
+        etNextOilKm = findViewById(R.id.etNextOilKm);
+        tvSelectedRingtone = findViewById(R.id.tvSelectedRingtone);
+        btnPickRingtone = findViewById(R.id.btnPickRingtone);
         btnSaveSettings = findViewById(R.id.btnSaveSettings);
+        btnBackupJson = findViewById(R.id.btnBackupJson);
+        btnRestoreJson = findViewById(R.id.btnRestoreJson);
+
+        sectionExpenses = findViewById(R.id.sectionExpenses);
+        sectionCompare = findViewById(R.id.sectionCompare);
+        sectionSettings = findViewById(R.id.sectionSettings);
+
+        btnTabExpenses = findViewById(R.id.btnTabExpenses);
+        btnTabCompare = findViewById(R.id.btnTabCompare);
+        btnTabSettings = findViewById(R.id.btnTabSettings);
     }
 
-    private void loadCarSettings() {
-        android.content.SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
-        String name = prefs.getString(KEY_CAR_NAME, "سيارتي");
-        String plate = prefs.getString(KEY_CAR_PLATE, "غير محدد");
-        int odo = prefs.getInt(KEY_ODOMETER, 0);
-        int nextOil = prefs.getInt(KEY_NEXT_OIL, 5000);
-        currency = prefs.getString(KEY_CURRENCY, "ل.س");
-
-        tvCarName.setText(name);
-        tvCarPlate.setText(plate);
-        DecimalFormat df = new DecimalFormat("#,###");
-        tvCurrentOdometer.setText(df.format(odo) + " كم");
-        tvNextOil.setText(df.format(nextOil) + " كم");
-
-        etCarNameInput.setText(name);
-        etCarPlateInput.setText(plate);
-        etOdometerSetting.setText(String.valueOf(odo));
-        etNextOilSetting.setText(String.valueOf(nextOil));
-        etCurrencySetting.setText(currency);
+    private void setupTabs() {
+        btnTabExpenses.setOnClickListener(v -> showTab(0));
+        btnTabCompare.setOnClickListener(v -> {
+            showTab(1);
+            refreshCompareSpinnersOnly();
+        });
+        btnTabSettings.setOnClickListener(v -> {
+            showTab(2);
+            loadSettingsFields();
+            refreshRingtoneLabel();
+        });
+        showTab(0);
     }
 
-    private void saveCarSettings() {
-        String name = etCarNameInput.getText().toString().trim();
-        String plate = etCarPlateInput.getText().toString().trim();
-        String curr = etCurrencySetting.getText().toString().trim();
+    private void showTab(int index) {
+        sectionExpenses.setVisibility(index == 0 ? View.VISIBLE : View.GONE);
+        sectionCompare.setVisibility(index == 1 ? View.VISIBLE : View.GONE);
+        sectionSettings.setVisibility(index == 2 ? View.VISIBLE : View.GONE);
 
-        if (TextUtils.isEmpty(name)) name = "سيارتي";
-        if (TextUtils.isEmpty(plate)) plate = "غير محدد";
-        if (TextUtils.isEmpty(curr)) curr = "ل.س";
+        styleTabButton(btnTabExpenses, index == 0);
+        styleTabButton(btnTabCompare, index == 1);
+        styleTabButton(btnTabSettings, index == 2);
+    }
 
-        int odo = parseIntSafe(etOdometerSetting.getText().toString().trim(), 0);
-        int nextOil = parseIntSafe(etNextOilSetting.getText().toString().trim(), odo + 5000);
+    private void styleTabButton(Button btn, boolean active) {
+        if (active) {
+            btn.setBackgroundTintList(ColorStateList.valueOf(Color.parseColor("#C62828")));
+            btn.setTextColor(Color.WHITE);
+        } else {
+            btn.setBackgroundTintList(ColorStateList.valueOf(Color.parseColor("#F1F3F5")));
+            btn.setTextColor(Color.parseColor("#212529"));
+        }
+    }
 
-        android.content.SharedPreferences.Editor editor = getSharedPreferences(PREFS_NAME, MODE_PRIVATE).edit();
-        editor.putString(KEY_CAR_NAME, name);
-        editor.putString(KEY_CAR_PLATE, plate);
-        editor.putInt(KEY_ODOMETER, odo);
-        editor.putInt(KEY_NEXT_OIL, nextOil);
-        editor.putString(KEY_CURRENCY, curr);
-        editor.apply();
+    private void setupCarCard() {
+        ivCarPhoto.setOnClickListener(v -> pickCarImageLauncher.launch("image/*"));
+    }
 
-        loadCarSettings();
-        refreshAllUI();
-        Toast.makeText(this, "تم حفظ إعدادات السيارة", Toast.LENGTH_SHORT).show();
+    private void handlePickedCarImage(Uri uri) {
+        if (uri == null) return;
+        File outFile = new File(getFilesDir(), CAR_PHOTO_FILE);
+        try (InputStream in = getContentResolver().openInputStream(uri);
+             OutputStream out = new FileOutputStream(outFile)) {
+            if (in == null) {
+                Toast.makeText(this, "تعذر قراءة الصورة المختارة", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            byte[] buffer = new byte[4096];
+            int len;
+            while ((len = in.read(buffer)) != -1) {
+                out.write(buffer, 0, len);
+            }
+            out.flush();
+            loadCarPhotoIntoView();
+            Toast.makeText(this, "تم حفظ صورة السيارة بنجاح", Toast.LENGTH_SHORT).show();
+        } catch (Exception e) {
+            Toast.makeText(this, "حدث خطأ أثناء حفظ صورة السيارة", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void loadCarPhotoIntoView() {
+        File photoFile = new File(getFilesDir(), CAR_PHOTO_FILE);
+        if (photoFile.exists() && photoFile.length() > 0) {
+            Bitmap bmp = BitmapFactory.decodeFile(photoFile.getAbsolutePath());
+            if (bmp != null) {
+                ivCarPhoto.setImageBitmap(bmp);
+                return;
+            }
+        }
+        ivCarPhoto.setImageResource(android.R.drawable.ic_menu_camera);
+    }
+
+    private void refreshCarCard() {
+        loadCarPhotoIntoView();
+
+        String name = prefs.getString(KEY_CAR_NAME, "سيارتي").trim();
+        String plate = prefs.getString(KEY_CAR_PLATE, "").trim();
+        int odometer = prefs.getInt(KEY_ODOMETER, 0);
+        int nextOilKm = prefs.getInt(KEY_NEXT_OIL_KM, 0);
+
+        String plateText = plate.isEmpty() ? "لوحة غير محددة" : plate;
+        tvCarNamePlate.setText(name + " • " + plateText);
+
+        String oilPart = nextOilKm > 0 ? (nextOilKm + " كم") : "-- كم";
+        tvOdometerInfo.setText("العداد: " + odometer + " كم | الزيت القادم: " + oilPart);
+
+        if (nextOilKm <= 0) {
+            tvOilStatusBadge.setText("اضغط الصورة لتغييرها • حدد موعد غيار الزيت");
+            tvOilStatusBadge.setTextColor(Color.parseColor("#495057"));
+        } else {
+            int remaining = nextOilKm - odometer;
+            if (remaining <= 0) {
+                tvOilStatusBadge.setText("تنبيه: حان أو تجاوز موعد غيار الزيت!");
+                tvOilStatusBadge.setTextColor(Color.parseColor("#C62828"));
+            } else if (remaining <= 500) {
+                tvOilStatusBadge.setText("يقترب غيار الزيت خلال " + remaining + " كم");
+                tvOilStatusBadge.setTextColor(Color.parseColor("#EF6C00"));
+            } else {
+                tvOilStatusBadge.setText("حالة الزيت جيدة (متبقي " + remaining + " كم)");
+                tvOilStatusBadge.setTextColor(Color.parseColor("#2E7D32"));
+            }
+        }
     }
 
     private void loadExpensesFromPrefs() {
         allExpenses.clear();
-        android.content.SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
-        String raw = prefs.getString(KEY_EXPENSES, "[]");
+        String raw = prefs.getString(KEY_EXPENSES_JSON, "[]");
         try {
             JSONArray arr = new JSONArray(raw);
             for (int i = 0; i < arr.length(); i++) {
-                allExpenses.add(arr.getJSONObject(i));
+                JSONObject obj = arr.optJSONObject(i);
+                if (obj != null) {
+                    if (!obj.has("id")) {
+                        obj.put("id", System.currentTimeMillis() + "_" + i);
+                    }
+                    allExpenses.add(obj);
+                }
             }
         } catch (JSONException e) {
-            e.printStackTrace();
+            allExpenses.clear();
         }
     }
 
@@ -202,338 +318,687 @@ public class MainActivity extends AppCompatActivity {
         for (JSONObject item : allExpenses) {
             arr.put(item);
         }
-        getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
-                .edit()
-                .putString(KEY_EXPENSES, arr.toString())
-                .apply();
+        prefs.edit().putString(KEY_EXPENSES_JSON, arr.toString()).apply();
     }
 
-    private void rebuildMonthsList(String defaultMonth) {
-        availableMonths.clear();
-        if (!availableMonths.contains(defaultMonth)) {
-            availableMonths.add(defaultMonth);
-        }
-        for (JSONObject item : allExpenses) {
-            String m = item.optString("month", defaultMonth);
-            if (!availableMonths.contains(m)) {
-                availableMonths.add(m);
+    private List<String> getAvailableMonthsSorted() {
+        Set<String> monthsSet = new LinkedHashSet<>();
+        String nowMonth = new SimpleDateFormat("yyyy-MM", Locale.US).format(new Date());
+        monthsSet.add(nowMonth);
+
+        for (JSONObject exp : allExpenses) {
+            String m = extractMonthKey(exp.optString("date", ""));
+            if (!m.isEmpty()) {
+                monthsSet.add(m);
             }
         }
-        Collections.sort(availableMonths, Collections.reverseOrder());
-        if (selectedMonth == null || !availableMonths.contains(selectedMonth)) {
-            selectedMonth = defaultMonth;
-        }
+
+        List<String> sorted = new ArrayList<>(monthsSet);
+        Collections.sort(sorted, Collections.reverseOrder());
+        return sorted;
     }
 
-    private void setupSpinners() {
-        ArrayAdapter<String> catAdapter = new ArrayAdapter<>(
-                this, android.R.layout.simple_spinner_item, CATEGORIES
+    private void refreshAllMonthsSpinners(String preferredMonth) {
+        List<String> sortedMonths = getAvailableMonthsSorted();
+
+        isUpdatingMonthSpinner = true;
+        ArrayAdapter<String> mainAdapter = new ArrayAdapter<>(
+                this,
+                android.R.layout.simple_spinner_item,
+                sortedMonths
         );
-        catAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        spinnerCategory.setAdapter(catAdapter);
+        mainAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        spinnerMainMonth.setAdapter(mainAdapter);
 
-        refreshMonthSpinner();
-    }
+        String target = (preferredMonth != null && sortedMonths.contains(preferredMonth))
+                ? preferredMonth
+                : (sortedMonths.contains(selectedMonth) ? selectedMonth : sortedMonths.get(0));
+        selectedMonth = target;
 
-    private void refreshMonthSpinner() {
-        ArrayAdapter<String> monthAdapter = new ArrayAdapter<>(
-                this, android.R.layout.simple_spinner_item, availableMonths
-        );
-        monthAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        spinnerMonthTop.setAdapter(monthAdapter);
-
-        int idx = availableMonths.indexOf(selectedMonth);
-        if (idx >= 0) {
-            spinnerMonthTop.setSelection(idx);
+        int pos = sortedMonths.indexOf(target);
+        if (pos >= 0) {
+            spinnerMainMonth.setSelection(pos, false);
         }
+        isUpdatingMonthSpinner = false;
 
-        spinnerMonthTop.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+        spinnerMainMonth.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override
             public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
-                selectedMonth = availableMonths.get(position);
-                refreshAllUI();
+                if (isUpdatingMonthSpinner) return;
+                Object item = parent.getItemAtPosition(position);
+                if (item != null) {
+                    selectedMonth = item.toString();
+                    refreshSelectedMonthDashboard();
+                }
             }
 
             @Override
             public void onNothingSelected(AdapterView<?> parent) {
             }
         });
+
+        refreshCompareSpinnersOnly();
     }
 
-    private void setupDatePicker() {
-        etDate.setOnClickListener(v -> {
-            Calendar cal = Calendar.getInstance();
-            new DatePickerDialog(
-                    MainActivity.this,
-                    (view, year, month, dayOfMonth) -> {
-                        Calendar chosen = Calendar.getInstance();
-                        chosen.set(year, month, dayOfMonth);
-                        selectedDateFormatted = new SimpleDateFormat("MM/dd/yyyy", Locale.US).format(chosen.getTime());
-                        etDate.setText(selectedDateFormatted);
-                    },
-                    cal.get(Calendar.YEAR),
-                    cal.get(Calendar.MONTH),
-                    cal.get(Calendar.DAY_OF_MONTH)
-            ).show();
-        });
-    }
+    private void refreshCompareSpinnersOnly() {
+        List<String> sortedMonths = getAvailableMonthsSorted();
+        ArrayAdapter<String> c1Adapter = new ArrayAdapter<>(
+                this,
+                android.R.layout.simple_spinner_item,
+                sortedMonths
+        );
+        c1Adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        spinnerCompareMonth1.setAdapter(c1Adapter);
 
-    private void setupNavigation() {
-        navExpenses.setOnClickListener(v -> showTab(0));
-        navCompare.setOnClickListener(v -> showTab(1));
-        navSettings.setOnClickListener(v -> showTab(2));
-    }
+        ArrayAdapter<String> c2Adapter = new ArrayAdapter<>(
+                this,
+                android.R.layout.simple_spinner_item,
+                sortedMonths
+        );
+        c2Adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        spinnerCompareMonth2.setAdapter(c2Adapter);
 
-    private void showTab(int index) {
-        tabExpenses.setVisibility(index == 0 ? View.VISIBLE : View.GONE);
-        tabCompare.setVisibility(index == 1 ? View.VISIBLE : View.GONE);
-        tabSettings.setVisibility(index == 2 ? View.VISIBLE : View.GONE);
-
-        styleNavButton(navExpenses, index == 0);
-        styleNavButton(navCompare, index == 1);
-        styleNavButton(navSettings, index == 2);
-
-        if (index == 1) {
-            refreshCompareTab();
-        }
-    }
-
-    private void styleNavButton(Button btn, boolean active) {
-        btn.setBackgroundColor(Color.parseColor(active ? "#FFEBEE" : "#FFFFFF"));
-        btn.setTextColor(Color.parseColor(active ? "#C62828" : "#555555"));
-    }
-
-    private void setupActions() {
-        btnSaveExpense.setOnClickListener(v -> addExpense());
-        btnSaveSettings.setOnClickListener(v -> saveCarSettings());
-    }
-
-    private void addExpense() {
-        String amountStr = etAmount.getText().toString().trim();
-        if (TextUtils.isEmpty(amountStr)) {
-            Toast.makeText(this, "أدخل المبلغ أولاً", Toast.LENGTH_SHORT).show();
-            return;
-        }
-
-        double amount;
-        try {
-            amount = Double.parseDouble(amountStr);
-        } catch (NumberFormatException e) {
-            Toast.makeText(this, "المبلغ غير صالح", Toast.LENGTH_SHORT).show();
-            return;
-        }
-
-        if (amount <= 0) {
-            Toast.makeText(this, "يجب أن يكون المبلغ أكبر من صفر", Toast.LENGTH_SHORT).show();
-            return;
-        }
-
-        String category = CATEGORIES[spinnerCategory.getSelectedItemPosition()];
-        String dateText = etDate.getText().toString().trim();
-        String note = etNote.getText().toString().trim();
-        String monthKey = extractMonthKey(dateText);
-
-        String odoText = etOdometerInput.getText().toString().trim();
-        if (!TextUtils.isEmpty(odoText)) {
-            int newOdo = parseIntSafe(odoText, -1);
-            if (newOdo >= 0) {
-                getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
-                        .edit()
-                        .putInt(KEY_ODOMETER, newOdo)
-                        .apply();
-                loadCarSettings();
-            }
-        }
-
-        try {
-            JSONObject obj = new JSONObject();
-            obj.put("id", System.currentTimeMillis());
-            obj.put("category", category);
-            obj.put("amount", amount);
-            obj.put("date", dateText);
-            obj.put("month", monthKey);
-            obj.put("note", note);
-
-            allExpenses.add(0, obj);
-            saveExpensesToPrefs();
-            rebuildMonthsList(monthKey);
-            selectedMonth = monthKey;
-            refreshMonthSpinner();
-            refreshAllUI();
-
-            etAmount.setText("");
-            etOdometerInput.setText("");
-            etNote.setText("");
-            Toast.makeText(this, "تم حفظ المصروف", Toast.LENGTH_SHORT).show();
-        } catch (JSONException e) {
-            e.printStackTrace();
+        if (sortedMonths.size() >= 2) {
+            spinnerCompareMonth1.setSelection(0, false);
+            spinnerCompareMonth2.setSelection(1, false);
         }
     }
 
     private String extractMonthKey(String dateStr) {
-        try {
-            String[] parts = dateStr.split("/");
-            if (parts.length == 3) {
-                int mm = Integer.parseInt(parts[0]);
-                int yyyy = Integer.parseInt(parts[2]);
-                return String.format(Locale.US, "%04d-%02d", yyyy, mm);
+        if (dateStr == null) return "";
+        String trimmed = dateStr.trim();
+        if (trimmed.length() >= 7 && trimmed.charAt(4) == '-') {
+            return trimmed.substring(0, 7);
+        }
+        return "";
+    }
+
+    private void refreshSelectedMonthDashboard() {
+        String currency = prefs.getString(KEY_CURRENCY, "").trim();
+        String suffix = currency.isEmpty() ? "" : (" " + currency);
+
+        tvSelectedMonthLabel.setText("مصاريف شهر: " + selectedMonth);
+
+        double monthTotal = 0.0;
+        Map<String, Double> catTotals = new LinkedHashMap<>();
+        for (String cat : CATEGORIES) {
+            catTotals.put(cat, 0.0);
+        }
+
+        List<JSONObject> monthItems = new ArrayList<>();
+        for (JSONObject exp : allExpenses) {
+            String dateStr = exp.optString("date", "");
+            if (extractMonthKey(dateStr).equals(selectedMonth)) {
+                monthItems.add(exp);
+                double amount = exp.optDouble("amount", 0.0);
+                String category = exp.optString("category", "أخرى");
+                if (!catTotals.containsKey(category)) {
+                    category = "أخرى";
+                }
+                monthTotal += amount;
+                catTotals.put(category, catTotals.get(category) + amount);
             }
-        } catch (Exception ignored) {
         }
-        return new SimpleDateFormat("yyyy-MM", Locale.US).format(Calendar.getInstance().getTime());
+
+        tvMonthTotal.setText(formatAmount(monthTotal) + suffix);
+
+        String breakdown = "وقود: " + formatAmount(catTotals.get("وقود"))
+                + " | غسيل: " + formatAmount(catTotals.get("غسيل"))
+                + " | زيوت وفلاتر: " + formatAmount(catTotals.get("زيوت وفلاتر"))
+                + "\nإصلاحات: " + formatAmount(catTotals.get("إصلاحات"))
+                + " | إطارات: " + formatAmount(catTotals.get("إطارات"))
+                + " | أخرى: " + formatAmount(catTotals.get("أخرى"));
+        tvCategoryBreakdown.setText(breakdown);
+
+        renderMonthExpensesList(monthItems, suffix);
     }
 
-    private void refreshAllUI() {
-        tvMonthTitle.setText("مصروف شهر (" + selectedMonth + ")");
-
-        double total = 0;
-        Map<String, Double> catSums = new HashMap<>();
-        for (String c : CATEGORIES) {
-            catSums.put(c, 0.0);
-        }
-
+    private void renderMonthExpensesList(List<JSONObject> monthItems, String suffix) {
         containerExpensesList.removeAllViews();
-        int countForMonth = 0;
 
-        DecimalFormat numFmt = new DecimalFormat("#,###.##");
-
-        for (int i = 0; i < allExpenses.size(); i++) {
-            JSONObject item = allExpenses.get(i);
-            String m = item.optString("month", "");
-            if (!selectedMonth.equals(m)) continue;
-
-            countForMonth++;
-            String cat = item.optString("category", "أخرى");
-            double amt = item.optDouble("amount", 0);
-            String date = item.optString("date", "");
-            String note = item.optString("note", "");
-
-            total += amt;
-            catSums.put(cat, (catSums.containsKey(cat) ? catSums.get(cat) : 0.0) + amt);
-
-            addExpenseRow(i, cat, amt, date, note, numFmt);
+        if (monthItems.isEmpty()) {
+            TextView emptyView = new TextView(this);
+            emptyView.setText("لا توجد مصاريف مسجلة في الشهر المختار (" + selectedMonth + ").");
+            emptyView.setTextColor(Color.parseColor("#6C757D"));
+            emptyView.setTextSize(13sp);
+            emptyView.setPadding(8, 16, 8, 16);
+            containerExpensesList.addView(emptyView);
+            return;
         }
 
-        tvMonthTotal.setText(numFmt.format(total) + " " + currency);
-        tvCatFuel.setText(numFmt.format(catSums.get("وقود")));
-        tvCatWash.setText(numFmt.format(catSums.get("غسيل")));
-        tvCatOil.setText(numFmt.format(catSums.get("زيوت وفلاتر")));
-        tvCatRepair.setText(numFmt.format(catSums.get("إصلاحات")));
-        tvCatTires.setText(numFmt.format(catSums.get("إطارات")));
-        tvCatOther.setText(numFmt.format(catSums.get("أخرى")));
+        for (int i = monthItems.size() - 1; i >= 0; i--) {
+            final JSONObject item = monthItems.get(i);
 
-        tvEmptyExpenses.setVisibility(countForMonth == 0 ? View.VISIBLE : View.GONE);
-        refreshCompareTab();
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.VERTICAL);
+            row.setBackgroundResource(R.drawable.bg_card_am);
+            row.setPadding(14, 12, 14, 12);
+
+            LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+            );
+            rowParams.setMargins(0, 0, 0, 10);
+            row.setLayoutParams(rowParams);
+
+            String cat = item.optString("category", "أخرى");
+            double amt = item.optDouble("amount", 0.0);
+            String dateStr = item.optString("date", "");
+            int km = item.optInt("odometer", 0);
+            String note = item.optString("note", "").trim();
+
+            TextView tvTop = new TextView(this);
+            tvTop.setText(cat + "  •  " + formatAmount(amt) + suffix);
+            tvTop.setTextColor(Color.parseColor("#1A1D20"));
+            tvTop.setTextSize(15sp);
+            tvTop.setTypeface(tvTop.getTypeface(), Typeface.BOLD);
+            row.addView(tvTop);
+
+            String sub = "التاريخ: " + dateStr + (km > 0 ? ("  |  العداد: " + km + " كم") : "");
+            TextView tvSub = new TextView(this);
+            tvSub.setText(sub);
+            tvSub.setTextColor(Color.parseColor("#495057"));
+            tvSub.setTextSize(12sp);
+            tvSub.setPadding(0, 4, 0, 0);
+            row.addView(tvSub);
+
+            if (!note.isEmpty()) {
+                TextView tvNote = new TextView(this);
+                tvNote.setText("ملاحظة: " + note);
+                tvNote.setTextColor(Color.parseColor("#6C757D"));
+                tvNote.setTextSize(12sp);
+                tvNote.setPadding(0, 4, 0, 0);
+                row.addView(tvNote);
+            }
+
+            row.setOnClickListener(v -> openExpenseDialog(item));
+            row.setOnLongClickListener(v -> {
+                confirmDeleteExpense(item);
+                return true;
+            });
+
+            containerExpensesList.addView(row);
+        }
     }
 
-    private void addExpenseRow(final int indexInAll, String cat, double amt, String date, String note, DecimalFormat fmt) {
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.VERTICAL);
-        row.setBackgroundColor(Color.parseColor("#FFFDFD"));
-        row.setPadding(12, 10, 12, 10);
+    private void setupAddExpenseButton() {
+        btnAddExpense.setOnClickListener(v -> openExpenseDialog(null));
+    }
 
-        LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+    private void openExpenseDialog(final JSONObject existingItem) {
+        final boolean isEdit = (existingItem != null);
+
+        LinearLayout dialogLayout = new LinearLayout(this);
+        dialogLayout.setOrientation(LinearLayout.VERTICAL);
+        dialogLayout.setPadding(40, 24, 40, 12);
+
+        final EditText etAmount = new EditText(this);
+        etAmount.setHint("المبلغ");
+        etAmount.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        dialogLayout.addView(etAmount);
+
+        final Spinner spinnerCat = new Spinner(this);
+        ArrayAdapter<String> catAdapter = new ArrayAdapter<>(
+                this,
+                android.R.layout.simple_spinner_item,
+                CATEGORIES
         );
-        rowParams.setMargins(0, 0, 0, 8);
-        row.setLayoutParams(rowParams);
+        catAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        spinnerCat.setAdapter(catAdapter);
+        dialogLayout.addView(spinnerCat);
 
-        LinearLayout topLine = new LinearLayout(this);
-        topLine.setOrientation(LinearLayout.HORIZONTAL);
-        topLine.setGravity(Gravity.CENTER_VERTICAL);
+        String defaultDate = (selectedMonth != null && selectedMonth.length() == 7)
+                ? (selectedMonth + "-01")
+                : new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
 
-        TextView tvCat = new TextView(this);
-        tvCat.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-        tvCat.setText(cat + (TextUtils.isEmpty(note) ? "" : " — " + note));
-        tvCat.setTextColor(Color.parseColor("#1C1C1C"));
-        tvCat.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
+        final EditText etDate = new EditText(this);
+        etDate.setHint("التاريخ (YYYY-MM-DD)");
+        etDate.setText(defaultDate);
+        dialogLayout.addView(etDate);
 
-        TextView tvAmt = new TextView(this);
-        tvAmt.setText(fmt.format(amt) + " " + currency);
-        tvAmt.setTextColor(Color.parseColor("#C62828"));
-        tvAmt.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
+        int currentOdo = prefs.getInt(KEY_ODOMETER, 0);
+        final EditText etOdo = new EditText(this);
+        etOdo.setHint("العداد الحالي (كم)");
+        etOdo.setInputType(InputType.TYPE_CLASS_NUMBER);
+        if (currentOdo > 0) {
+            etOdo.setText(String.valueOf(currentOdo));
+        }
+        dialogLayout.addView(etOdo);
 
-        topLine.addView(tvCat);
-        topLine.addView(tvAmt);
+        final EditText etNote = new EditText(this);
+        etNote.setHint("ملاحظة (اختياري)");
+        etNote.setInputType(InputType.TYPE_CLASS_TEXT);
+        dialogLayout.addView(etNote);
 
-        TextView tvDate = new TextView(this);
-        tvDate.setText(date);
-        tvDate.setTextColor(Color.parseColor("#777777"));
-        tvDate.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+        if (isEdit) {
+            etAmount.setText(String.valueOf(existingItem.optDouble("amount", 0.0)));
+            String oldCat = existingItem.optString("category", "أخرى");
+            for (int i = 0; i < CATEGORIES.length; i++) {
+                if (CATEGORIES[i].equals(oldCat)) {
+                    spinnerCat.setSelection(i);
+                    break;
+                }
+            }
+            etDate.setText(existingItem.optString("date", defaultDate));
+            int oldOdo = existingItem.optInt("odometer", 0);
+            etOdo.setText(oldOdo > 0 ? String.valueOf(oldOdo) : "");
+            etNote.setText(existingItem.optString("note", ""));
+        }
 
-        row.addView(topLine);
-        row.addView(tvDate);
+        AlertDialog.Builder builder = new AlertDialog.Builder(this);
+        builder.setTitle(isEdit ? "تعديل مصروف" : "إضافة مصروف جديد");
+        builder.setView(dialogLayout);
 
-        row.setOnLongClickListener(v -> {
-            new AlertDialog.Builder(MainActivity.this)
-                    .setTitle("حذف المصروف")
-                    .setMessage("هل تريد حذف هذا المصروف؟")
-                    .setPositiveButton("حذف", (dialog, which) -> {
-                        if (indexInAll >= 0 && indexInAll < allExpenses.size()) {
-                            allExpenses.remove(indexInAll);
-                            saveExpensesToPrefs();
-                            refreshAllUI();
-                            Toast.makeText(MainActivity.this, "تم الحذف", Toast.LENGTH_SHORT).show();
-                        }
-                    })
-                    .setNegativeButton("إلغاء", null)
-                    .show();
-            return true;
+        builder.setPositiveButton("حفظ", (dialog, which) -> {
+            String amtStr = etAmount.getText().toString().trim();
+            String dateStr = etDate.getText().toString().trim();
+            String odoStr = etOdo.getText().toString().trim();
+            String noteStr = etNote.getText().toString().trim();
+            String chosenCat = (String) spinnerCat.getSelectedItem();
+
+            double amount;
+            try {
+                amount = Double.parseDouble(amtStr);
+            } catch (Exception e) {
+                Toast.makeText(this, "أدخل مبلغاً صحيحاً", Toast.LENGTH_SHORT).show();
+                return;
+            }
+
+            if (amount <= 0) {
+                Toast.makeText(this, "يجب أن يكون المبلغ أكبر من صفر", Toast.LENGTH_SHORT).show();
+                return;
+            }
+
+            String monthKey = extractMonthKey(dateStr);
+            if (monthKey.isEmpty()) {
+                Toast.makeText(this, "صيغة التاريخ يجب أن تكون YYYY-MM-DD", Toast.LENGTH_SHORT).show();
+                return;
+            }
+
+            int odoVal = 0;
+            if (!odoStr.isEmpty()) {
+                try {
+                    odoVal = Integer.parseInt(odoStr);
+                } catch (Exception ignored) {
+                    odoVal = 0;
+                }
+            }
+
+            try {
+                JSONObject target = isEdit ? existingItem : new JSONObject();
+                if (!isEdit) {
+                    target.put("id", String.valueOf(System.currentTimeMillis()));
+                    allExpenses.add(target);
+                }
+                target.put("amount", amount);
+                target.put("category", chosenCat);
+                target.put("date", dateStr);
+                target.put("odometer", odoVal);
+                target.put("note", noteStr);
+
+                if (odoVal > prefs.getInt(KEY_ODOMETER, 0)) {
+                    prefs.edit().putInt(KEY_ODOMETER, odoVal).apply();
+                }
+
+                saveExpensesToPrefs();
+                selectedMonth = monthKey;
+                refreshAllMonthsSpinners(monthKey);
+                refreshCarCard();
+                refreshSelectedMonthDashboard();
+                checkOilReminder(false);
+
+                Toast.makeText(
+                        this,
+                        isEdit ? "تم تعديل المصروف" : "تمت إضافة المصروف",
+                        Toast.LENGTH_SHORT
+                ).show();
+            } catch (JSONException e) {
+                Toast.makeText(this, "حدث خطأ أثناء حفظ المصروف", Toast.LENGTH_SHORT).show();
+            }
         });
 
-        containerExpensesList.addView(row);
+        if (isEdit) {
+            builder.setNeutralButton("حذف", (dialog, which) -> confirmDeleteExpense(existingItem));
+        }
+
+        builder.setNegativeButton("إلغاء", null);
+        builder.show();
     }
 
-    private void refreshCompareTab() {
-        containerCompareList.removeAllViews();
-        Map<String, Double> monthTotals = new HashMap<>();
+    private void confirmDeleteExpense(final JSONObject item) {
+        new AlertDialog.Builder(this)
+                .setTitle("تأكيد الحذف")
+                .setMessage("هل أنت متأكد من حذف هذا المصروف؟")
+                .setPositiveButton("حذف", (dialog, which) -> {
+                    String targetId = item.optString("id", "");
+                    for (int i = 0; i < allExpenses.size(); i++) {
+                        JSONObject cur = allExpenses.get(i);
+                        if ((!targetId.isEmpty() && targetId.equals(cur.optString("id", ""))) || cur == item) {
+                            allExpenses.remove(i);
+                            break;
+                        }
+                    }
+                    saveExpensesToPrefs();
+                    refreshAllMonthsSpinners(selectedMonth);
+                    refreshSelectedMonthDashboard();
+                    Toast.makeText(this, "تم حذف المصروف", Toast.LENGTH_SHORT).show();
+                })
+                .setNegativeButton("إلغاء", null)
+                .show();
+    }
 
-        for (JSONObject item : allExpenses) {
-            String m = item.optString("month", "");
-            double amt = item.optDouble("amount", 0);
-            if (!TextUtils.isEmpty(m)) {
-                monthTotals.put(m, (monthTotals.containsKey(m) ? monthTotals.get(m) : 0.0) + amt);
+    private void setupCompareSection() {
+        btnRunCompare.setOnClickListener(v -> runDetailedMonthComparison());
+    }
+
+    private void runDetailedMonthComparison() {
+        Object m1Obj = spinnerCompareMonth1.getSelectedItem();
+        Object m2Obj = spinnerCompareMonth2.getSelectedItem();
+        if (m1Obj == null || m2Obj == null) {
+            tvCompareResult.setText("لا توجد أشهر كافية للمقارنة.");
+            return;
+        }
+
+        String m1 = m1Obj.toString();
+        String m2 = m2Obj.toString();
+        String currency = prefs.getString(KEY_CURRENCY, "").trim();
+        String suffix = currency.isEmpty() ? "" : (" " + currency);
+
+        double total1 = 0.0;
+        double total2 = 0.0;
+        Map<String, Double> map1 = new LinkedHashMap<>();
+        Map<String, Double> map2 = new LinkedHashMap<>();
+        for (String cat : CATEGORIES) {
+            map1.put(cat, 0.0);
+            map2.put(cat, 0.0);
+        }
+
+        for (JSONObject exp : allExpenses) {
+            String mk = extractMonthKey(exp.optString("date", ""));
+            double amt = exp.optDouble("amount", 0.0);
+            String cat = exp.optString("category", "أخرى");
+            if (!map1.containsKey(cat)) cat = "أخرى";
+
+            if (mk.equals(m1)) {
+                total1 += amt;
+                map1.put(cat, map1.get(cat) + amt);
+            }
+            if (mk.equals(m2)) {
+                total2 += amt;
+                map2.put(cat, map2.get(cat) + amt);
             }
         }
 
-        List<String> months = new ArrayList<>(monthTotals.keySet());
-        Collections.sort(months, Collections.reverseOrder());
+        double diffTotal = total1 - total2;
+        StringBuilder sb = new StringBuilder();
+        sb.append("الشهر الأول (").append(m1).append("): ").append(formatAmount(total1)).append(suffix).append("\n");
+        sb.append("الشهر الثاني (").append(m2).append("): ").append(formatAmount(total2)).append(suffix).append("\n");
+        sb.append("الفرق الإجمالي (الأول - الثاني): ")
+                .append(diffTotal >= 0 ? "+" : "")
+                .append(formatAmount(diffTotal)).append(suffix)
+                .append("\n------------------------------\n");
 
-        DecimalFormat fmt = new DecimalFormat("#,###.##");
-        for (String m : months) {
-            LinearLayout itemRow = new LinearLayout(this);
-            itemRow.setOrientation(LinearLayout.HORIZONTAL);
-            itemRow.setPadding(12, 12, 12, 12);
-            itemRow.setBackgroundColor(Color.parseColor("#FFF5F5"));
+        for (String cat : CATEGORIES) {
+            double v1 = map1.get(cat);
+            double v2 = map2.get(cat);
+            double d = v1 - v2;
+            sb.append("• ").append(cat).append(": ")
+                    .append(formatAmount(v1)).append(" مقابل ").append(formatAmount(v2))
+                    .append(" (فرق: ").append(d >= 0 ? "+" : "").append(formatAmount(d)).append(")")
+                    .append("\n");
+        }
 
-            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
-            );
-            params.setMargins(0, 0, 0, 8);
-            itemRow.setLayoutParams(params);
+        tvCompareResult.setText(sb.toString().trim());
+    }
 
-            TextView tvM = new TextView(this);
-            tvM.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-            tvM.setText(m);
-            tvM.setTextColor(Color.parseColor("#1C1C1C"));
-            tvM.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f);
+    private void setupSettingsAndBackupSection() {
+        btnPickRingtone.setOnClickListener(v -> {
+            Intent intent = new Intent(RingtoneManager.ACTION_RINGTONE_PICKER);
+            intent.putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_NOTIFICATION);
+            intent.putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, "اختر نغمة تنبيه غيار الزيت");
+            intent.putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true);
+            intent.putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false);
 
-            TextView tvSum = new TextView(this);
-            tvSum.setText(fmt.format(monthTotals.get(m)) + " " + currency);
-            tvSum.setTextColor(Color.parseColor("#C62828"));
-            tvSum.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f);
+            String savedUri = prefs.getString(KEY_RINGTONE_URI, null);
+            if (savedUri != null) {
+                intent.putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, Uri.parse(savedUri));
+            } else {
+                intent.putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI,
+                        RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION));
+            }
+            pickRingtoneLauncher.launch(intent);
+        });
 
-            itemRow.addView(tvM);
-            itemRow.addView(tvSum);
-            containerCompareList.addView(itemRow);
+        btnSaveSettings.setOnClickListener(v -> {
+            String name = etCarName.getText().toString().trim();
+            String plate = etCarPlate.getText().toString().trim();
+            String curr = etCurrency.getText().toString().trim();
+            String odoStr = etOdometer.getText().toString().trim();
+            String nextOilStr = etNextOilKm.getText().toString().trim();
+
+            int odo = parseIntSafe(odoStr);
+            int nextOil = parseIntSafe(nextOilStr);
+
+            prefs.edit()
+                    .putString(KEY_CAR_NAME, name.isEmpty() ? "سيارتي" : name)
+                    .putString(KEY_CAR_PLATE, plate)
+                    .putString(KEY_CURRENCY, curr)
+                    .putInt(KEY_ODOMETER, odo)
+                    .putInt(KEY_NEXT_OIL_KM, nextOil)
+                    .apply();
+
+            refreshCarCard();
+            refreshSelectedMonthDashboard();
+            checkOilReminder(true);
+            Toast.makeText(this, "تم حفظ إعدادات AM Drive", Toast.LENGTH_SHORT).show();
+        });
+
+        btnBackupJson.setOnClickListener(v -> {
+            String stamp = new SimpleDateFormat("yyyyMMdd_HHmm", Locale.US).format(new Date());
+            createBackupJsonLauncher.launch("AM_Drive_Backup_" + stamp + ".json");
+        });
+
+        btnRestoreJson.setOnClickListener(v -> openBackupJsonLauncher.launch(new String[]{"application/json", "*/*"}));
+    }
+
+    private void loadSettingsFields() {
+        etCarName.setText(prefs.getString(KEY_CAR_NAME, ""));
+        etCarPlate.setText(prefs.getString(KEY_CAR_PLATE, ""));
+        etCurrency.setText(prefs.getString(KEY_CURRENCY, ""));
+        int odo = prefs.getInt(KEY_ODOMETER, 0);
+        int nextOil = prefs.getInt(KEY_NEXT_OIL_KM, 0);
+        etOdometer.setText(odo > 0 ? String.valueOf(odo) : "");
+        etNextOilKm.setText(nextOil > 0 ? String.valueOf(nextOil) : "");
+    }
+
+    private void refreshRingtoneLabel() {
+        String uriStr = prefs.getString(KEY_RINGTONE_URI, null);
+        if (uriStr == null) {
+            tvSelectedRingtone.setText("نغمة التنبيه: النغمة الافتراضية");
+            return;
+        }
+        try {
+            Ringtone r = RingtoneManager.getRingtone(this, Uri.parse(uriStr));
+            String title = (r != null) ? r.getTitle(this) : "نغمة مخصصة";
+            tvSelectedRingtone.setText("نغمة التنبيه: " + title);
+        } catch (Exception e) {
+            tvSelectedRingtone.setText("نغمة التنبيه: نغمة مخصصة");
         }
     }
 
-    private int parseIntSafe(String text, int fallback) {
-        try {
-            return Integer.parseInt(text);
-        } catch (NumberFormatException e) {
-            return fallback;
+    private void checkOilReminder(boolean forceNotify) {
+        int odometer = prefs.getInt(KEY_ODOMETER, 0);
+        int nextOilKm = prefs.getInt(KEY_NEXT_OIL_KM, 0);
+        if (nextOilKm <= 0) return;
+
+        int remaining = nextOilKm - odometer;
+        if (remaining > 0) return;
+
+        int lastAlerted = prefs.getInt(KEY_LAST_OIL_ALERT_KM, -1);
+        if (!forceNotify && lastAlerted == nextOilKm) return;
+
+        prefs.edit().putInt(KEY_LAST_OIL_ALERT_KM, nextOilKm).apply();
+        triggerOilNotification(odometer, nextOilKm);
+    }
+
+    private void triggerOilNotification(int odometer, int nextOilKm) {
+        String ringtoneUriStr = prefs.getString(KEY_RINGTONE_URI, null);
+        Uri soundUri = (ringtoneUriStr != null)
+                ? Uri.parse(ringtoneUriStr)
+                : RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
+
+        String channelId = OIL_CHANNEL_BASE + (ringtoneUriStr != null ? Math.abs(ringtoneUriStr.hashCode()) : "default");
+
+        NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+        if (nm == null) return;
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            NotificationChannel existing = nm.getNotificationChannel(channelId);
+            if (existing == null) {
+                NotificationChannel channel = new NotificationChannel(
+                        channelId,
+                        "تنبيه غيار الزيت - AM Drive",
+                        NotificationManager.IMPORTANCE_HIGH
+                );
+                channel.setDescription("تنبيه صوتي عند حلول موعد غيار الزيت");
+                if (soundUri != null) {
+                    AudioAttributes attrs = new AudioAttributes.Builder()
+                            .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+                            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                            .build();
+                    channel.setSound(soundUri, attrs);
+                }
+                nm.createNotificationChannel(channel);
+            }
         }
+
+        String carName = prefs.getString(KEY_CAR_NAME, "سيارتي");
+        String body = carName + ": العداد الحالي " + odometer + " كم وموعد غيار الزيت " + nextOilKm + " كم.";
+
+        NotificationCompat.Builder builder = new NotificationCompat.Builder(this, channelId)
+                .setSmallIcon(android.R.drawable.ic_dialog_alert)
+                .setContentTitle("AM Drive — موعد غيار الزيت")
+                .setContentText(body)
+                .setStyle(new NotificationCompat.BigTextStyle().bigText(body))
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setAutoCancel(true);
+
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O && soundUri != null) {
+            builder.setSound(soundUri);
+        }
+
+        nm.notify(OIL_NOTIFICATION_ID, builder.build());
+    }
+
+    private void writeBackupToUri(Uri uri) {
+        if (uri == null) return;
+        try {
+            JSONObject root = new JSONObject();
+            root.put("app", "AM Drive");
+            root.put("version", 1);
+            root.put("exported_at", new SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(new Date()));
+
+            JSONObject carObj = new JSONObject();
+            carObj.put("car_name", prefs.getString(KEY_CAR_NAME, "سيارتي"));
+            carObj.put("car_plate", prefs.getString(KEY_CAR_PLATE, ""));
+            carObj.put("currency", prefs.getString(KEY_CURRENCY, ""));
+            carObj.put("odometer", prefs.getInt(KEY_ODOMETER, 0));
+            carObj.put("next_oil_km", prefs.getInt(KEY_NEXT_OIL_KM, 0));
+            if (prefs.contains(KEY_RINGTONE_URI)) {
+                carObj.put("oil_ringtone_uri", prefs.getString(KEY_RINGTONE_URI, ""));
+            }
+            root.put("car", carObj);
+
+            JSONArray arr = new JSONArray();
+            for (JSONObject item : allExpenses) {
+                arr.put(item);
+            }
+            root.put("expenses", arr);
+
+            try (OutputStream out = getContentResolver().openOutputStream(uri);
+                 OutputStreamWriter writer = new OutputStreamWriter(out, StandardCharsets.UTF_8)) {
+                if (out == null) {
+                    Toast.makeText(this, "تعذر إنشاء ملف النسخة الاحتياطية", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                writer.write(root.toString(2));
+                writer.flush();
+            }
+
+            Toast.makeText(this, "تم حفظ النسخة الاحتياطية (JSON) بنجاح", Toast.LENGTH_SHORT).show();
+        } catch (Exception e) {
+            Toast.makeText(this, "حدث خطأ أثناء تصدير النسخة الاحتياطية", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void readBackupFromUri(Uri uri) {
+        if (uri == null) return;
+        try {
+            StringBuilder sb = new StringBuilder();
+            try (InputStream in = getContentResolver().openInputStream(uri);
+                 BufferedReader reader = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8))) {
+                if (in == null) {
+                    Toast.makeText(this, "تعذر قراءة ملف النسخة الاحتياطية", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                String line;
+                while ((line = reader.readLine()) != null) {
+                    sb.append(line);
+                }
+            }
+
+            JSONObject root = new JSONObject(sb.toString());
+            JSONObject carObj = root.optJSONObject("car");
+            if (carObj != null) {
+                SharedPreferences.Editor ed = prefs.edit();
+                ed.putString(KEY_CAR_NAME, carObj.optString("car_name", "سيارتي"));
+                ed.putString(KEY_CAR_PLATE, carObj.optString("car_plate", ""));
+                ed.putString(KEY_CURRENCY, carObj.optString("currency", ""));
+                ed.putInt(KEY_ODOMETER, carObj.optInt("odometer", 0));
+                ed.putInt(KEY_NEXT_OIL_KM, carObj.optInt("next_oil_km", 0));
+                if (carObj.has("oil_ringtone_uri") && !carObj.optString("oil_ringtone_uri", "").isEmpty()) {
+                    ed.putString(KEY_RINGTONE_URI, carObj.optString("oil_ringtone_uri", ""));
+                }
+                ed.apply();
+            }
+
+            JSONArray arr = root.optJSONArray("expenses");
+            allExpenses.clear();
+            if (arr != null) {
+                for (int i = 0; i < arr.length(); i++) {
+                    JSONObject item = arr.optJSONObject(i);
+                    if (item != null) {
+                        allExpenses.add(item);
+                    }
+                }
+            }
+            saveExpensesToPrefs();
+
+            loadSettingsFields();
+            refreshRingtoneLabel();
+            refreshCarCard();
+            refreshAllMonthsSpinners(selectedMonth);
+            refreshSelectedMonthDashboard();
+
+            Toast.makeText(this, "تمت استعادة البيانات بنجاح (" + allExpenses.size() + " مصروف)", Toast.LENGTH_LONG).show();
+        } catch (Exception e) {
+            Toast.makeText(this, "ملف النسخة الاحتياطية غير صالح أو تالف", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private int parseIntSafe(String s) {
+        if (s == null || s.trim().isEmpty()) return 0;
+        try {
+            return Integer.parseInt(s.trim());
+        } catch (Exception e) {
+            return 0;
+        }
+    }
+
+    private String formatAmount(double val) {
+        if (Math.abs(val - Math.round(val)) < 0.001) {
+            return String.valueOf(Math.round(val));
+        }
+        return String.format(Locale.US, "%.2f", val);
     }
 }
