@@ -148,7 +148,7 @@ public class MainActivity extends AppCompatActivity {
         );
     }
 
-    private String getDeviceId() {
+    public String getDeviceId() {
         String id = Settings.Secure.getString(getContentResolver(), Settings.Secure.ANDROID_ID);
         return (id == null || id.trim().isEmpty()) ? "UNKNOWN_DEVICE" : id.trim().toUpperCase(Locale.US);
     }
@@ -1060,7 +1060,7 @@ public class MainActivity extends AppCompatActivity {
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT
             );
-            rowLp.setBottomMargin(dp(8));
+            rowLp.bottomMargin = dp(8);
             row.setLayoutParams(rowLp);
 
             LinearLayout textCol = new LinearLayout(this);
