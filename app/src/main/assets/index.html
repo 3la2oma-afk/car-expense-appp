@@ -2,362 +2,393 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>A.M Drive</title>
   <style>
     :root {
-      --bg: #f4f6f8;
+      --bg: #f4f5f7;
       --card: #ffffff;
-      --ink: #111318;
-      --muted: #64748b;
-      --line: #e2e8f0;
-      --dark: #0f172a;
-      --red: #dc2626;
-      --red-dark: #991b1b;
-      --green: #16a34a;
-      --amber: #d97706;
-      --radius: 14px;
+      --text: #181a1f;
+      --muted: #666c78;
+      --accent: #c81e2b;
+      --border: #e2e5ea;
     }
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-    body {
-      margin: 0;
-      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif;
-      background: var(--bg);
-      color: var(--ink);
-      padding-bottom: 84px;
-    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 14px; }
     .topbar {
-      position: sticky; top: 0; z-index: 30;
-      background: var(--dark); color: #fff;
-      border-bottom: 3px solid var(--red);
-      padding: 10px 14px;
-      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      display: flex; align-items: center; justify-content: space-between;
+      background: var(--accent); color: #fff; padding: 12px 14px; border-radius: 12px;
+      margin-bottom: 12px;
     }
-    .topbar-left { display: flex; align-items: center; gap: 8px; }
-    .brand-badge {
-      background: var(--red); color: #fff; font-weight: 800;
-      padding: 4px 8px; border-radius: 8px; font-size: 12px; letter-spacing: .5px;
+    .brand { font-weight: 800; background: rgba(0,0,0,0.2); padding: 6px 10px; border-radius: 8px; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 12px; }
+    .tab-btn {
+      flex: 1; border: 1px solid var(--border); background: var(--card); color: var(--text);
+      padding: 10px; border-radius: 10px; font-weight: 700; cursor: pointer;
     }
-    .month-pill {
-      background: #1e293b; color: #fff; border: 1px solid #334155;
-      border-radius: 10px; padding: 6px 10px; font-size: 13px; font-weight: 700;
-    }
-    .header-title { font-weight: 800; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 150px; }
-    .container { max-width: 820px; margin: 0 auto; padding: 12px; display: grid; gap: 12px; }
+    .tab-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
     .card {
-      background: var(--card); border: 1px solid var(--line);
-      border-radius: var(--radius); padding: 14px; box-shadow: 0 2px 8px rgba(15,23,42,.04);
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+      padding: 14px; margin-bottom: 12px;
     }
-    .hero {
-      position: relative; overflow: hidden; border-radius: 16px;
-      background: linear-gradient(135deg, #0f172a 0%, #1e293b 65%, #3b0d11 100%);
-      color: #fff; padding: 16px; min-height: 155px;
-      display: flex; flex-direction: column; justify-content: space-between;
-      border: 1px solid #1e293b;
-    }
-    .hero-bg {
-      position: absolute; inset: 0; background-size: cover; background-position: center;
-      opacity: .35; pointer-events: none;
-    }
-    .hero > *:not(.hero-bg) { position: relative; z-index: 1; }
-    .hero-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
-    .plate-pill {
-      background: #fff; color: var(--dark); border-right: 4px solid var(--red);
-      padding: 6px 12px; border-radius: 10px; font-weight: 800; font-size: 13px;
-    }
-    .hero-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
-    .hero-box {
-      background: rgba(15,23,42,.78); border: 1px solid rgba(255,255,255,.14);
-      border-bottom: 2px solid var(--red); border-radius: 12px; padding: 10px;
-    }
-    .hero-box small { display: block; color: #cbd5e1; font-size: 11px; }
-    .hero-box strong { font-size: 16px; font-weight: 800; }
-    .summary-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 10px; }
-    .total-amount { color: var(--red); font-size: 24px; font-weight: 900; }
-    .cat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .cat-item {
-      border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px;
-      display: flex; justify-content: space-between; align-items: center; background: #fafafa;
-    }
-    .cat-item span { font-weight: 700; font-size: 13px; }
-    .cat-item strong { font-size: 14px; color: var(--dark); }
-    h3 { margin: 0 0 10px; font-size: 15px; font-weight: 800; }
-    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    label { display: block; font-size: 12px; font-weight: 700; color: #334155; margin-bottom: 4px; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 4px; }
     input, select, textarea {
-      width: 100%; border: 1px solid #cbd5e1; border-radius: 10px;
-      padding: 10px 12px; font-size: 14px; background: #fff; color: var(--ink);
-      font-family: inherit;
+      width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 10px;
+      background: #fff; color: var(--text); font-size: 14px;
     }
-    textarea { min-height: 90px; resize: vertical; }
     .btn {
-      border: none; border-radius: 12px; padding: 11px 14px; font-size: 14px;
-      font-weight: 800; cursor: pointer; display: inline-flex; align-items: center;
-      justify-content: center; gap: 6px; width: 100%;
+      width: 100%; border: none; border-radius: 10px; padding: 12px; font-weight: 700;
+      cursor: pointer; background: var(--accent); color: #fff; margin-top: 8px;
     }
-    .btn-red { background: var(--red); color: #fff; }
-    .btn-dark { background: var(--dark); color: #fff; }
-    .btn-outline { background: #fff; color: var(--ink); border: 1px solid #cbd5e1; }
-    .btn-danger-outline { background: #fef2f2; color: var(--red-dark); border: 1px solid #fecaca; }
-    .row-actions { display: flex; gap: 8px; }
-    .expense-item {
-      border: 1px solid var(--line); border-radius: 12px; padding: 11px;
-      display: flex; justify-content: space-between; align-items: center; gap: 10px;
-      margin-bottom: 8px; background: #fff;
+    .btn-sec {
+      width: 100%; border: 1px solid var(--border); border-radius: 10px; padding: 10px;
+      font-weight: 700; cursor: pointer; background: #f8f9fb; color: var(--text); margin-top: 8px;
     }
-    .expense-meta small { color: var(--muted); display: block; font-size: 12px; }
-    .expense-right { text-align: left; }
-    .expense-right strong { display: block; color: var(--red); font-size: 15px; }
-    .mini-btn {
-      padding: 5px 9px; font-size: 12px; border-radius: 8px; border: 1px solid #cbd5e1;
-      background: #f8fafc; cursor: pointer; font-weight: 700; margin-top: 4px;
-    }
-    .mini-btn.del { color: var(--red-dark); border-color: #fecaca; background: #fef2f2; }
-    table { width: 100%; border-collapse: collapse; font-size: 13px; }
-    th, td { border-bottom: 1px solid var(--line); padding: 9px 6px; text-align: right; }
-    th { color: var(--muted); font-weight: 800; }
-    .banner {
-      padding: 10px 12px; border-radius: 12px; font-size: 13px; font-weight: 700;
-      border: 1px solid var(--line); background: #f8fafc;
-    }
-    .banner.warn { background: #fffbeb; border-color: #fde68a; color: #92400e; }
-    .banner.danger { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
-    .banner.ok { background: #f0fdf4; border-color: #bbf7d0; color: #166534; }
-    .bottom-nav {
-      position: fixed; bottom: 0; left: 0; right: 0; z-index: 40;
-      background: #fff; border-top: 1px solid var(--line);
-      display: grid; grid-template-columns: repeat(3, 1fr);
-      padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
-    }
-    .nav-btn {
-      background: transparent; border: none; border-radius: 10px;
-      padding: 8px 4px; font-size: 13px; font-weight: 800; color: var(--muted); cursor: pointer;
-    }
-    .nav-btn.active { background: #fef2f2; color: var(--red); }
-    .modal-backdrop {
-      position: fixed; inset: 0; z-index: 90; background: rgba(15,23,42,.72);
-      display: none; align-items: center; justify-content: center; padding: 16px;
-    }
-    .modal-backdrop.show { display: flex; }
-    .modal-card {
-      background: #fff; border-radius: 16px; width: 100%; max-width: 440px;
-      padding: 18px; border-top: 4px solid var(--red);
-    }
-    .lock-screen {
-      position: fixed; inset: 0; z-index: 120; background: var(--dark); color: #fff;
-      display: none; overflow-y: auto; padding: 20px;
-    }
-    .lock-screen.show { display: flex; align-items: center; justify-content: center; }
-    .lock-box {
-      width: 100%; max-width: 440px; background: #161b26; border: 1px solid #334155;
-      border-top: 4px solid var(--red); border-radius: 16px; padding: 20px;
-    }
-    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; direction: ltr; text-align: center; }
-    .toast {
-      position: fixed; bottom: 78px; left: 50%; transform: translateX(-50%);
-      z-index: 140; background: var(--dark); color: #fff; border: 1px solid #334155;
-      padding: 10px 16px; border-radius: 12px; font-size: 13px; font-weight: 700;
-      box-shadow: 0 8px 24px rgba(15,23,42,.28); max-width: 92vw; text-align: center;
-    }
-    .toast.ok { background: #14532d; border-color: #22c55e; }
-    .toast.err { background: #7f1d1d; border-color: #f87171; }
-    .hidden { display: none !important; }
+    .row { display: flex; justify-content: space-between; gap: 8px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+    .row:last-child { border-bottom: none; }
+    .muted { color: var(--muted); font-size: 13px; }
+    .status { font-size: 12px; padding: 8px 10px; border-radius: 8px; background: #eef6ee; color: #1b5e20; margin-bottom: 10px; }
+    .hidden { display: none; }
   </style>
 </head>
 <body>
+  <div class="topbar">
+    <div style="font-weight:800;font-size:18px;">سيارتي</div>
+    <select id="carSelect" style="width:auto;min-width:110px;padding:6px 10px;"></select>
+    <div class="brand">A.M Drive</div>
+  </div>
 
-  <!-- شاشة قفل التفعيل السنوي -->
-  <div id="lockScreen" class="lock-screen">
-    <div class="lock-box">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-        <h2 style="margin:0;font-size:20px;">A.M Drive</h2>
-        <span class="brand-badge">اشتراك سنة</span>
+  <div id="safeBanner" class="status">الاشتراك مفعل حتى 18-12-2027</div>
+
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="home">الرئيسية</button>
+    <button class="tab-btn" data-tab="settings">الإعدادات</button>
+  </div>
+
+  <div id="tab-home">
+    <div class="card">
+      <div class="grid">
+        <div>
+          <div class="muted">العداد الحالي (كم)</div>
+          <div id="odoText" style="font-size:20px;font-weight:800;">٠ كم</div>
+        </div>
+        <div>
+          <div class="muted">تغيير الزيت القادم</div>
+          <div id="oilText" style="font-size:20px;font-weight:800;">غير محدد</div>
+        </div>
       </div>
-      <p id="lockMessage" style="color:#cbd5e1;font-size:13px;line-height:1.6;margin:0 0 14px;">
-        التطبيق مفعّل لمدة سنة واحدة على الجهاز. أدخل كود التفعيل لتشغيل التطبيق أو تجديده.
-      </p>
-      <label style="color:#e2e8f0;">معرّف الجهاز (Device ID)</label>
-      <div class="row-actions" style="margin-bottom:12px;">
-        <input id="lockDeviceId" class="mono" readonly />
-        <button class="btn btn-outline" style="width:auto;white-space:nowrap;" onclick="copyDeviceId()">نسخ</button>
+    </div>
+
+    <div class="card">
+      <div class="muted">مصروف الشهر</div>
+      <div id="monthTotal" style="font-size:24px;font-weight:800;color:var(--accent);">٠ ل.س</div>
+      <div id="monthCount" class="muted">٠ عملية</div>
+    </div>
+
+    <div class="card">
+      <h3 style="margin:0 0 10px;">إضافة مصروف جديد</h3>
+      <div class="grid">
+        <div>
+          <label>البند</label>
+          <select id="catInput">
+            <option value="بنزين">بنزين</option>
+            <option value="تبديل زيت">تبديل زيت</option>
+            <option value="صيانة">صيانة</option>
+            <option value="غسيل">غسيل</option>
+            <option value="أخرى">أخرى</option>
+          </select>
+        </div>
+        <div>
+          <label>المبلغ</label>
+          <input id="amountInput" type="number" inputmode="decimal" placeholder="0" />
+        </div>
+        <div>
+          <label>التاريخ</label>
+          <input id="dateInput" type="date" />
+        </div>
+        <div>
+          <label>العداد الآن (كم - اختياري)</label>
+          <input id="odoInput" type="number" inputmode="numeric" placeholder="اختياري" />
+        </div>
       </div>
-      <label style="color:#e2e8f0;">كود التفعيل السنوي (YYYYMMDD-SIGNATURE)</label>
-      <input id="activationInput" class="mono" placeholder="20271218-XXXXXXXX" style="margin-bottom:12px;" />
-      <button class="btn btn-red" onclick="activateLicense()">تفعيل لمدة سنة</button>
-      <div id="lockError" class="banner danger hidden" style="margin-top:10px;"></div>
-      <div style="margin-top:14px;border-top:1px solid #334155;padding-top:12px;">
-        <button class="btn btn-outline" onclick="exportJsonBackup()">حفظ نسخة احتياطية JSON قبل التجديد</button>
+      <label style="margin-top:8px;">ملاحظة (اختياري)</label>
+      <input id="noteInput" type="text" placeholder="مثال: بنزين، تبديل زيت..." />
+      <button id="saveExpenseBtn" class="btn">+ حفظ المصروف</button>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <h3 style="margin:0;">سجل المصاريف</h3>
+        <select id="monthFilter" style="width:auto;"></select>
       </div>
+      <div id="expensesList"></div>
     </div>
   </div>
 
-  <!-- الهيدر -->
-  <header class="topbar">
-    <div class="topbar-left">
-      <span class="brand-badge">A.M Drive</span>
-      <select id="monthSelect" class="month-pill" onchange="onHeaderMonthChange(this.value)"></select>
+  <div id="tab-settings" class="hidden">
+    <div class="card">
+      <h3 style="margin:0 0 10px;">النسخ الاحتياطي والاستعادة</h3>
+      <button id="exportJsonBtn" class="btn">تصدير نسخة احتياطية JSON</button>
+      <button id="exportCsvBtn" class="btn-sec">تصدير ملف CSV</button>
+      <input id="importJsonFile" type="file" accept=".json,application/json" style="margin-top:10px;" />
+      <button id="importJsonBtn" class="btn-sec">استعادة من ملف JSON</button>
+      <textarea id="rawJsonBox" rows="5" placeholder="يمكنك لصق JSON هنا كحل طوارئ ثم الضغط على استعادة من النص" style="margin-top:10px;"></textarea>
+      <button id="importTextBtn" class="btn-sec">استعادة من النص</button>
     </div>
-    <div id="headerTitle" class="header-title">سيارتي</div>
-  </header>
 
-  <main class="container">
-    <div id="statusBanner" class="banner hidden"></div>
-    <div id="licenseBanner" class="banner hidden"></div>
-    <div id="oilBanner" class="banner hidden"></div>
+    <div class="card">
+      <h3 style="margin:0 0 10px;">إدارة السيارة والتنبيهات</h3>
+      <label>اسم السيارة</label>
+      <input id="carNameInput" type="text" placeholder="مثال: غولف 4" />
+      <label style="margin-top:8px;">تحديث العداد الحالي (كم)</label>
+      <input id="setOdoInput" type="number" inputmode="numeric" />
+      <label style="margin-top:8px;">موعد تغيير الزيت القادم (كم)</label>
+      <input id="nextOilInput" type="number" inputmode="numeric" />
+      <button id="saveCarBtn" class="btn">حفظ بيانات السيارة</button>
+      <button id="pickSoundBtn" class="btn-sec">اختيار نغمة التنبيه</button>
+      <button id="testNotifyBtn" class="btn-sec">تجربة إشعار الزيت</button>
+    </div>
+  </div>
 
-    <!-- تبويب المصاريف -->
-    <section id="tab-expenses" style="display:grid;gap:12px;">
-      <div class="hero">
-        <div id="heroBg" class="hero-bg"></div>
-        <div class="hero-top">
-          <div>
-            <div id="heroCarName" style="font-size:20px;font-weight:900;">سيارتي</div>
-            <div id="heroCarHint" style="font-size:12px;color:#cbd5e1;">أدخل بيانات السيارة من الإعدادات</div>
-          </div>
-          <div id="heroPlate" class="plate-pill">رقم السيارة غير محدد</div>
-        </div>
-        <div class="hero-grid">
-          <div class="hero-box">
-            <small>العداد الحالي (كم)</small>
-            <strong id="heroOdometer">٠ كم</strong>
-          </div>
-          <div class="hero-box">
-            <small>تغيير الزيت القادم</small>
-            <strong id="heroNextOil">غير محدد</strong>
-          </div>
-        </div>
-      </div>
+  <script>
+    const FIXED_EXPIRY = '18-12-2027';
+    const STORAGE_KEYS = ['am_drive_state_v1', 'car_expense_state', 'am_drive_data'];
 
-      <div class="card">
-        <div class="summary-head">
-          <div>
-            <div id="summaryLabel" style="font-weight:800;font-size:14px;">مصروف الشهر</div>
-            <small id="summaryCount" style="color:var(--muted);">٠ عملية</small>
-          </div>
-          <div id="summaryTotal" class="total-amount">٠ ل.س</div>
-        </div>
-        <div id="catGrid" class="cat-grid"></div>
-      </div>
+    const arDigits = (n) => {
+      try { return String(n ?? 0).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]); }
+      catch (_) { return String(n ?? 0); }
+    };
 
-      <div class="card">
-        <h3 id="expenseFormTitle">إضافة مصروف جديد</h3>
-        <form id="expenseForm" onsubmit="saveExpense(event)">
-          <input type="hidden" id="editExpenseId" />
-          <div class="grid-2">
-            <div>
-              <label>البند</label>
-              <select id="expCategory"></select>
+    function loadInitialState() {
+      for (const k of STORAGE_KEYS) {
+        try {
+          const raw = localStorage.getItem(k);
+          if (!raw) continue;
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object') {
+            if (Array.isArray(parsed.cars) && parsed.cars.length) return parsed;
+            if (Array.isArray(parsed.expenses)) {
+              return {
+                activeCarId: 'default',
+                cars: [{ id: 'default', name: 'سيارتي', odo: Number(parsed.odo || 0), nextOilKm: parsed.nextOilKm || '' }],
+                expenses: parsed.expenses
+              };
+            }
+          }
+        } catch (_) {}
+      }
+      return {
+        activeCarId: 'default',
+        cars: [{ id: 'default', name: 'سيارتي', odo: 0, nextOilKm: '' }],
+        expenses: []
+      };
+    }
+
+    let state = loadInitialState();
+
+    function saveState() {
+      try {
+        const serialized = JSON.stringify(state);
+        localStorage.setItem('am_drive_state_v1', serialized);
+      } catch (_) {}
+    }
+
+    function getActiveCar() {
+      return state.cars.find(c => c.id === state.activeCarId) || state.cars[0];
+    }
+
+    function safeBridge(fnName, ...args) {
+      try {
+        if (window.AmBridge && typeof window.AmBridge[fnName] === 'function') {
+          return window.AmBridge[fnName](...args);
+        }
+      } catch (_) {}
+      return null;
+    }
+
+    function renderAll() {
+      try {
+        const car = getActiveCar();
+        const carSelect = document.getElementById('carSelect');
+        carSelect.innerHTML = state.cars.map(c =>
+          `<option value="${c.id}" ${c.id === car.id ? 'selected' : ''}>${c.name}</option>`
+        ).join('');
+
+        document.getElementById('odoText').textContent = `${arDigits(car.odo || 0)} كم`;
+        document.getElementById('oilText').textContent = car.nextOilKm ? `${arDigits(car.nextOilKm)} كم` : 'غير محدد';
+        document.getElementById('carNameInput').value = car.name || '';
+        document.getElementById('setOdoInput').value = car.odo || '';
+        document.getElementById('nextOilInput').value = car.nextOilKm || '';
+
+        const carExpenses = (state.expenses || []).filter(e => (e.carId || 'default') === car.id);
+        const months = [...new Set(carExpenses.map(e => (e.date || '').slice(0, 7)).filter(Boolean))].sort().reverse();
+        const monthFilter = document.getElementById('monthFilter');
+        const currentFilter = monthFilter.value || 'all';
+        monthFilter.innerHTML = `<option value="all">كل الأشهر</option>` +
+          months.map(m => `<option value="${m}" ${m === currentFilter ? 'selected' : ''}>${arDigits(m)}</option>`).join('');
+
+        const nowMonth = new Date().toISOString().slice(0, 7);
+        const monthItems = carExpenses.filter(e => (e.date || '').startsWith(nowMonth));
+        const monthSum = monthItems.reduce((acc, e) => acc + Number(e.amount || 0), 0);
+        document.getElementById('monthTotal').textContent = `${arDigits(monthSum.toLocaleString('en-US'))} ل.س`;
+        document.getElementById('monthCount').textContent = `${arDigits(monthItems.length)} عملية`;
+
+        const filtered = currentFilter === 'all'
+          ? carExpenses
+          : carExpenses.filter(e => (e.date || '').startsWith(currentFilter));
+
+        const list = document.getElementById('expensesList');
+        if (!filtered.length) {
+          list.innerHTML = `<div class="muted">لا توجد مصاريف مسجلة.</div>`;
+        } else {
+          list.innerHTML = filtered.slice().reverse().map(e => `
+            <div class="row">
+              <div>
+                <div style="font-weight:700;">${e.category || 'مصروف'}</div>
+                <div class="muted">${arDigits(e.date || '')}${e.note ? ' — ' + e.note : ''}</div>
+              </div>
+              <div style="font-weight:800;color:var(--accent);">${arDigits(Number(e.amount || 0).toLocaleString('en-US'))} ل.س</div>
             </div>
-            <div>
-              <label>المبلغ</label>
-              <input id="expAmount" inputmode="decimal" placeholder="٠" required />
-            </div>
-            <div>
-              <label>التاريخ</label>
-              <input type="date" id="expDate" required />
-            </div>
-            <div>
-              <label>العداد الآن (كم - اختياري)</label>
-              <input id="expOdometer" inputmode="numeric" placeholder="اختياري لتحديث العداد" />
-            </div>
-          </div>
-          <div style="margin-top:10px;">
-            <label>ملاحظة (اختياري)</label>
-            <input id="expNote" placeholder="مثال: بنزين، تبديل زيت، ميزان..." />
-          </div>
-          <div class="row-actions" style="margin-top:12px;">
-            <button type="submit" id="saveExpenseBtn" class="btn btn-red">+ حفظ المصروف</button>
-            <button type="button" id="cancelEditBtn" class="btn btn-outline hidden" style="width:auto;" onclick="cancelEditExpense()">إلغاء</button>
-          </div>
-        </form>
-      </div>
+          `).join('');
+        }
+      } catch (err) {
+        document.getElementById('safeBanner').textContent = 'وضع الطوارئ نشط — الاشتراك حتى ' + FIXED_EXPIRY;
+      }
+    }
 
-      <div class="card">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
-          <h3 style="margin:0;">سجل المصاريف</h3>
-          <div class="row-actions" style="width:auto;">
-            <input type="month" id="monthSearch" style="width:auto;" onchange="onSearchMonthChange(this.value)" />
-            <button class="btn btn-outline" style="width:auto;padding:8px 10px;font-size:12px;" onclick="showAllMonths()">كل الأشهر</button>
-          </div>
-        </div>
-        <div id="expensesList"></div>
-      </div>
-    </section>
+    function downloadOrSave(filename, content, mime) {
+      const nativeRes = safeBridge('saveFile', filename, content, mime);
+      if (typeof nativeRes === 'string' && nativeRes.startsWith('OK:')) {
+        alert('تم الحفظ: ' + nativeRes.slice(3));
+        return;
+      }
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
 
-    <!-- تبويب مقارنة الأشهر -->
-    <section id="tab-compare" class="hidden" style="display:grid;gap:12px;">
-      <div class="card">
-        <button class="btn btn-dark" onclick="copyMonthSummary()">نسخ ملخص الشهر المحدد كنص جاهز</button>
-      </div>
-      <div class="card">
-        <h3>مقارنة سريعة بين شهرين</h3>
-        <div class="grid-2" style="margin-bottom:10px;">
-          <div>
-            <label>الشهر الأول</label>
-            <select id="cmpMonthA" onchange="renderCompare()"></select>
-          </div>
-          <div>
-            <label>الشهر الثاني</label>
-            <select id="cmpMonthB" onchange="renderCompare()"></select>
-          </div>
-        </div>
-        <div id="cmpBanner" class="banner" style="margin-bottom:10px;"></div>
-        <table>
-          <thead>
-            <tr>
-              <th>البند</th>
-              <th id="cmpHeadA">-</th>
-              <th id="cmpHeadB">-</th>
-              <th>الفرق</th>
-            </tr>
-          </thead>
-          <tbody id="cmpBody"></tbody>
-        </table>
-      </div>
-    </section>
+    function bindEvents() {
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          const tab = btn.dataset.tab;
+          document.getElementById('tab-home').classList.toggle('hidden', tab !== 'home');
+          document.getElementById('tab-settings').classList.toggle('hidden', tab !== 'settings');
+        });
+      });
 
-    <!-- تبويب الإعدادات -->
-    <section id="tab-settings" class="hidden" style="display:grid;gap:12px;">
-      <div class="card">
-        <h3>بيانات السيارة وصورة الخلفية</h3>
-        <div class="grid-2">
-          <div>
-            <label>اسم / موديل السيارة</label>
-            <input id="setCarName" placeholder="مثال: نوع أو موديل السيارة" />
-          </div>
-          <div>
-            <label>رقم السيارة</label>
-            <input id="setPlate" placeholder="مثال: رقم السيارة" />
-          </div>
-          <div>
-            <label>العملة</label>
-            <input id="setCurrency" placeholder="ل.س" />
-          </div>
-          <div>
-            <label>صورة خلفية السيارة</label>
-            <input type="file" id="setBgFile" accept="image/*" onchange="onCarBgSelected(event)" />
-          </div>
-        </div>
-        <div class="row-actions" style="margin-top:12px;">
-          <button class="btn btn-red" onclick="saveCarSettings()">حفظ بيانات السيارة</button>
-          <button class="btn btn-outline" style="width:auto;" onclick="clearCarBg()">إزالة الخلفية</button>
-        </div>
-      </div>
+      document.getElementById('carSelect').addEventListener('change', (e) => {
+        state.activeCarId = e.target.value;
+        saveState();
+        renderAll();
+      });
 
-      <div class="card">
-        <h3>العداد وسجل تبديل الزيت والتنبيه</h3>
-        <div class="grid-2">
-          <div>
-            <label>العداد الحالي (كم)</label>
-            <input id="setOdometer" inputmode="numeric" placeholder="٠" />
-          </div>
-          <div>
-            <label>موعد تغيير الزيت القادم (تاريخ)</label>
-            <input type="date" id="setNextOilDate" />
-          </div>
-          <div>
-            <label>أو موعد الزيت القادم (كم - اختياري)</label>
-            <input id="setNextOilKm" inputmode="numeric" placeholder="مثال: ١٥٥٠٠٠" />
-          </div>
-          <div>
-            <label>تنبيه الكيلومتر
+      document.getElementById('monthFilter').addEventListener('change', renderAll);
+
+      document.getElementById('saveExpenseBtn').addEventListener('click', () => {
+        const amount = Number(document.getElementById('amountInput').value);
+        if (!amount || amount <= 0) return alert('أدخل مبلغاً صحيحاً');
+        const car = getActiveCar();
+        const date = document.getElementById('dateInput').value || new Date().toISOString().slice(0, 10);
+        const odoVal = Number(document.getElementById('odoInput').value);
+        if (odoVal > 0) car.odo = odoVal;
+
+        state.expenses.push({
+          id: Date.now(),
+          carId: car.id,
+          category: document.getElementById('catInput').value,
+          amount,
+          date,
+          note: document.getElementById('noteInput').value.trim()
+        });
+        saveState();
+        document.getElementById('amountInput').value = '';
+        document.getElementById('odoInput').value = '';
+        document.getElementById('noteInput').value = '';
+        renderAll();
+      });
+
+      document.getElementById('saveCarBtn').addEventListener('click', () => {
+        const car = getActiveCar();
+        const name = document.getElementById('carNameInput').value.trim();
+        if (name) car.name = name;
+        car.odo = Number(document.getElementById('setOdoInput').value || 0);
+        const nextOil = document.getElementById('nextOilInput').value;
+        car.nextOilKm = nextOil ? Number(nextOil) : '';
+        saveState();
+        renderAll();
+        alert('تم حفظ بيانات السيارة');
+      });
+
+      document.getElementById('exportJsonBtn').addEventListener('click', () => {
+        downloadOrSave(`AM_Drive_Backup_${new Date().toISOString().slice(0,10)}.json`, JSON.stringify(state, null, 2), 'application/json');
+      });
+
+      document.getElementById('exportCsvBtn').addEventListener('click', () => {
+        const rows = [['السيارة', 'البند', 'المبلغ', 'التاريخ', 'ملاحظة']];
+        (state.expenses || []).forEach(e => {
+          const car = state.cars.find(c => c.id === e.carId);
+          rows.push([car ? car.name : '', e.category || '', e.amount || 0, e.date || '', e.note || '']);
+        });
+        const csv = '\uFEFF' + rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+        downloadOrSave(`AM_Drive_${new Date().toISOString().slice(0,10)}.csv`, csv, 'text/csv;charset=utf-8;');
+      });
+
+      document.getElementById('importJsonBtn').addEventListener('click', () => {
+        const file = document.getElementById('importJsonFile').files[0];
+        if (!file) return alert('اختر ملف JSON أولاً');
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(reader.result);
+            if (!parsed || !Array.isArray(parsed.cars)) return alert('ملف غير صالح');
+            state = parsed;
+            saveState();
+            renderAll();
+            alert('تمت الاستعادة بنجاح');
+          } catch (_) { alert('تعذر قراءة ملف JSON'); }
+        };
+        reader.readAsText(file);
+      });
+
+      document.getElementById('importTextBtn').addEventListener('click', () => {
+        try {
+          const raw = document.getElementById('rawJsonBox').value.trim();
+          const parsed = JSON.parse(raw);
+          if (!parsed || !Array.isArray(parsed.cars)) return alert('نص JSON غير صالح');
+          state = parsed;
+          saveState();
+          renderAll();
+          alert('تمت الاستعادة من النص');
+        } catch (_) { alert('تعذر قراءة النص'); }
+      });
+
+      document.getElementById('pickSoundBtn').addEventListener('click', () => safeBridge('pickAlertSound'));
+      document.getElementById('testNotifyBtn').addEventListener('click', () => {
+        safeBridge('notifyOilNow', 'A.M Drive', 'اختبار تنبيه موعد تغيير الزيت');
+      });
+    }
+
+    async function checkLicenseOnStart() {
+      try {
+        safeBridge('saveLicense', JSON.stringify({ expires: FIXED_EXPIRY, active: true }));
+      } catch (_) {}
+    }
+
+    function init() {
+      document.getElementById('dateInput').value = new Date().toISOString().slice(0, 10);
+      bindEvents();
+      renderAll();
+      checkLicenseOnStart().catch(() => {});
+    }
+
+    window.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
