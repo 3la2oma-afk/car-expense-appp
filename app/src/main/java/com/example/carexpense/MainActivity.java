@@ -361,13 +361,312 @@ public class MainActivity extends AppCompatActivity {
         LinearLayout summaryCard = new LinearLayout(this);
         summaryCard.setOrientation(LinearLayout.VERTICAL);
         summaryCard.setBackgroundResource(R.drawable.bg_card_am);
-        summaryCard.setPadding(dp(14),
-                         private void saveExpensesToPrefs() {
+           summaryCard.setPadding(dp(14), dp(14), dp(14), dp(14));
+
+        LinearLayout.LayoutParams sumLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+        );
+        sumLp.topMargin = dp(10);
+        summaryCard.setLayoutParams(sumLp);
+
+        TextView tvSumLabel = new TextView(this);
+        tvSumLabel.setText("إجمالي مصاريف الشهر");
+        tvSumLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
+        tvSumLabel.setTextColor(Color.parseColor("#475569"));
+        summaryCard.addView(tvSumLabel);
+
+        tvTotalMonth = new TextView(this);
+        tvTotalMonth.setText("0");
+        tvTotalMonth.setTextSize(TypedValue.COMPLEX_UNIT_SP, 24f);
+        tvTotalMonth.setTypeface(null, Typeface.BOLD);
+        tvTotalMonth.setTextColor(Color.parseColor("#0F172A"));
+        summaryCard.addView(tvTotalMonth);
+
+        LinearLayout catsRow = new LinearLayout(this);
+        catsRow.setOrientation(LinearLayout.HORIZONTAL);
+        catsRow.setBaselineAligned(false);
+        LinearLayout.LayoutParams catsLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+        );
+        catsLp.topMargin = dp(8);
+        catsRow.setLayoutParams(catsLp);
+
+        tvFuelTotal = createCategoryBox(catsRow, "وقود");
+        tvMaintenanceTotal = createCategoryBox(catsRow, "صيانة");
+        tvOtherTotal = createCategoryBox(catsRow, "أخرى");
+
+        summaryCard.addView(catsRow);
+        mainCol.addView(summaryCard);
+
+        LinearLayout oilCard = new LinearLayout(this);
+        oilCard.setOrientation(LinearLayout.VERTICAL);
+        oilCard.setBackgroundResource(R.drawable.bg_card_am);
+        oilCard.setPadding(dp(14), dp(14), dp(14), dp(14));
+        LinearLayout.LayoutParams oilLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+        );
+        oilLp.topMargin = dp(10);
+        oilCard.setLayoutParams(oilLp);
+
+        tvOilStatusTitle = new TextView(this);
+        tvOilStatusTitle.setText("حالة الزيت: غير محددة");
+        tvOilStatusTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f);
+        tvOilStatusTitle.setTypeface(null, Typeface.BOLD);
+        tvOilStatusTitle.setTextColor(Color.parseColor("#0F172A"));
+        oilCard.addView(tvOilStatusTitle);
+
+        tvOilStatusSubtitle = new TextView(this);
+        tvOilStatusSubtitle.setText("أدخل عداد السيارة وآخر تغيير زيت لمتابعة التنبيهات");
+        tvOilStatusSubtitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
+        tvOilStatusSubtitle.setTextColor(Color.parseColor("#475569"));
+        oilCard.addView(tvOilStatusSubtitle);
+
+        tvCurrentKmInfo = new TextView(this);
+        tvCurrentKmInfo.setText("العداد: 0 كم | آخر زيت: 0 كم");
+        tvCurrentKmInfo.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+        tvCurrentKmInfo.setTextColor(Color.parseColor("#334155"));
+        LinearLayout.LayoutParams kmLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+        );
+        kmLp.topMargin = dp(4);
+        tvCurrentKmInfo.setLayoutParams(kmLp);
+        oilCard.addView(tvCurrentKmInfo);
+
+        LinearLayout oilBtnsRow = new LinearLayout(this);
+        oilBtnsRow.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams obLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+        );
+        obLp.topMargin = dp(8);
+        oilBtnsRow.setLayoutParams(obLp);
+
+        Button btnLogOil = new Button(this);
+        btnLogOil.setText("تسجيل تغيير زيت");
+        btnLogOil.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+        btnLogOil.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        btnLogOil.setOnClickListener(v -> {
+            if (!checkAccessOrPromptActivation()) return;
+            showLogOilChangeDialog();
+        });
+        oilBtnsRow.addView(btnLogOil);
+
+        Button btnCheckOilNow = new Button(this);
+        btnCheckOilNow.setText("فحص التنبيه");
+        btnCheckOilNow.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+        LinearLayout.LayoutParams chkLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        chkLp.setMarginStart(dp(8));
+        btnCheckOilNow.setLayoutParams(chkLp);
+        btnCheckOilNow.setOnClickListener(v -> checkOilAlerts(true));
+        oilBtnsRow.addView(btnCheckOilNow);
+
+        oilCard.addView(oilBtnsRow);
+        mainCol.addView(oilCard);
+
+        Button btnAddExpense = new Button(this);
+        btnAddExpense.setText("+ إضافة مصروف جديد");
+        btnAddExpense.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f);
+        btnAddExpense.setTypeface(null, Typeface.BOLD);
+        LinearLayout.LayoutParams addLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+        );
+        addLp.topMargin = dp(10);
+        btnAddExpense.setLayoutParams(addLp);
+        btnAddExpense.setOnClickListener(v -> {
+            if (!checkAccessOrPromptActivation()) return;
+            showAddExpenseDialog();
+        });
+        mainCol.addView(btnAddExpense);
+
+        LinearLayout backupRow = new LinearLayout(this);
+        backupRow.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams bkLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+        );
+        bkLp.topMargin = dp(6);
+        backupRow.setLayoutParams(bkLp);
+
+        Button btnExport = new Button(this);
+        btnExport.setText("تصدير نسخة JSON");
+        btnExport.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+        btnExport.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        btnExport.setOnClickListener(v -> {
+            if (!checkAccessOrPromptActivation()) return;
+            exportBackupToJson();
+        });
+        backupRow.addView(btnExport);
+
+        Button btnImport = new Button(this);
+        btnImport.setText("استيراد نسخة JSON");
+        btnImport.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+        LinearLayout.LayoutParams impLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        impLp.setMarginStart(dp(8));
+        btnImport.setLayoutParams(impLp);
+        btnImport.setOnClickListener(v -> {
+            if (!checkAccessOrPromptActivation()) return;
+            Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
+            intent.setType("application/json");
+            intent.addCategory(Intent.CATEGORY_OPENABLE);
+            pickBackupJsonLauncher.launch(Intent.createChooser(intent, "اختر ملف النسخة الاحتياطية"));
+        });
+        backupRow.addView(btnImport);
+
+        mainCol.addView(backupRow);
+
+        TextView tvListHeader = new TextView(this);
+        tvListHeader.setText("سجل المصاريف");
+        tvListHeader.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f);
+        tvListHeader.setTypeface(null, Typeface.BOLD);
+        tvListHeader.setTextColor(Color.parseColor("#0F172A"));
+        LinearLayout.LayoutParams lhLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+        );
+        lhLp.topMargin = dp(12);
+        lhLp.bottomMargin = dp(6);
+        tvListHeader.setLayoutParams(lhLp);
+        mainCol.addView(tvListHeader);
+
+        layoutExpensesList = new LinearLayout(this);
+        layoutExpensesList.setOrientation(LinearLayout.VERTICAL);
+        mainCol.addView(layoutExpensesList);
+
+        setContentView(rootScroll);
+    }
+
+    private TextView createCategoryBox(LinearLayout parent, String label) {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        TextView tvLbl = new TextView(this);
+        tvLbl.setText(label);
+        tvLbl.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+        tvLbl.setTextColor(Color.parseColor("#64748B"));
+        box.addView(tvLbl);
+
+        TextView tvVal = new TextView(this);
+        tvVal.setText("0");
+        tvVal.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f);
+        tvVal.setTypeface(null, Typeface.BOLD);
+        tvVal.setTextColor(Color.parseColor("#0F172A"));
+        box.addView(tvVal);
+
+        parent.addView(box);
+        return tvVal;
+    }
+
+    private String getCurrentMonthKey() {
+        return new SimpleDateFormat("yyyy-MM", Locale.US).format(new Date());
+    }
+
+    private String getTodayDateString() {
+        return new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
+    }
+
+    private void loadCarProfile() {
+        String name = prefs.getString(KEY_CAR_NAME, "Golf 4");
+        String model = prefs.getString(KEY_CAR_MODEL, "");
+        String plate = prefs.getString(KEY_CAR_PLATE, "");
+        String photoB64 = prefs.getString(KEY_CAR_PHOTO_BASE64, "");
+
+        if (tvCarName != null) {
+            tvCarName.setText(name == null || name.isEmpty() ? "Golf 4" : name);
+        }
+
+        if (tvCarSubtitle != null) {
+            StringBuilder sb = new StringBuilder();
+            if (model != null && !model.isEmpty()) sb.append(model);
+            if (plate != null && !plate.isEmpty()) {
+                if (sb.length() > 0) sb.append(" • ");
+                sb.append(plate);
+            }
+            if (sb.length() == 0) {
+                sb.append("اضغط على الصورة لتغييرها أو عدّل بيانات السيارة");
+            }
+            tvCarSubtitle.setText(sb.toString());
+        }
+
+        if (ivCarPhoto != null) {
+            if (photoB64 != null && !photoB64.isEmpty()) {
+                try {
+                    byte[] bytes = Base64.decode(photoB64, Base64.DEFAULT);
+                    Bitmap bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
+                    if (bmp != null) {
+                        ivCarPhoto.setImageBitmap(bmp);
+                        return;
+                    }
+                } catch (Exception ignored) {
+                }
+            }
+            ivCarPhoto.setImageResource(android.R.drawable.ic_menu_gallery);
+        }
+    }
+
+    private void saveCarPhotoFromUri(Uri uri) {
+        try (InputStream is = getContentResolver().openInputStream(uri)) {
+            if (is == null) return;
+            Bitmap original = BitmapFactory.decodeStream(is);
+            if (original == null) return;
+            Bitmap scaled = Bitmap.createScaledBitmap(original, 640, 480, true);
+            ByteArrayOutputStream baos = new ByteArrayOutputStream();
+            scaled.compress(Bitmap.CompressFormat.JPEG, 75, baos);
+            String b64 = Base64.encodeToString(baos.toByteArray(), Base64.DEFAULT);
+            prefs.edit().putString(KEY_CAR_PHOTO_BASE64, b64).apply();
+            loadCarProfile();
+            Toast.makeText(this, "تم تحديث صورة السيارة", Toast.LENGTH_SHORT).show();
+        } catch (Exception e) {
+            Toast.makeText(this, "تعذر تحميل الصورة", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void loadExpensesFromPrefs() {
+        allExpenses.clear();
+        String jsonStr = prefs.getString(KEY_EXPENSES_JSON, "[]");
+        try {
+            JSONArray arr = new JSONArray(jsonStr);
+            for (int i = 0; i < arr.length(); i++) {
+                JSONObject obj = arr.optJSONObject(i);
+                if (obj != null) {
+                    allExpenses.add(obj);
+                }
+            }
+        } catch (Exception ignored) {
+        }
+    }
+
+    private void saveExpensesToPrefs() {
         JSONArray arr = new JSONArray();
         for (JSONObject obj : allExpenses) {
             arr.put(obj);
         }
         prefs.edit().putString(KEY_EXPENSES_JSON, arr.toString()).apply();
+    }
+
+    private void rebuildMonthsList() {
+        Set<String> set = new LinkedHashSet<>();
+        set.add(getCurrentMonthKey());
+        if (selectedMonthKey != null && !selectedMonthKey.isEmpty()) {
+            set.add(selectedMonthKey);
+        }
+        for (JSONObject item : allExpenses) {
+            String d = item.optString("date", "");
+            if (d.length() >= 7) {
+                set.add(d.substring(0, 7));
+            }
+        }
+        List<String> sorted = new ArrayList<>(set);
+        Collections.sort(sorted, Collections.reverseOrder());
+
+        availableMonths.clear();
+        availableMonths.addAll(sorted);
+        renderMonthPills();
     }
 
     private void rebuildMonthsList() {
