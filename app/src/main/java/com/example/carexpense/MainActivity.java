@@ -3,6 +3,9 @@ package com.example.carexpense;
 import android.app.AlertDialog;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
@@ -16,6 +19,7 @@ import android.media.RingtoneManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.provider.Settings;
 import android.text.InputType;
 import android.view.View;
 import android.widget.AdapterView;
@@ -45,6 +49,7 @@ import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.io.OutputStreamWriter;
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -58,7 +63,8 @@ import java.util.Set;
 
 public class MainActivity extends AppCompatActivity {
 
-    private static final String PREFS_NAME = "am_drive_prefs";
+        private static final String PREFS_NAME = "1990994";
+    private static final String KEY_ACTIVATED_FOR_DEVICE = "activated_for_device";
     private static final String KEY_EXPENSES_JSON = "expenses_json";
     private static final String KEY_CAR_NAME = "car_name";
     private static final String KEY_CAR_PLATE = "car_plate";
@@ -68,8 +74,13 @@ public class MainActivity extends AppCompatActivity {
     private static final String KEY_RINGTONE_URI = "oil_ringtone_uri";
     private static final String KEY_LAST_OIL_ALERT_KM = "last_oil_alert_km";
     private static final String CAR_PHOTO_FILE = "am_drive_car_photo.jpg";
+    private static final String SECRET_SALT = "AM_DRIVE_CHANGE_THIS_SECRET_2026";
+
     private static final String OIL_CHANNEL_BASE = "am_drive_oil_channel_";
     private static final int OIL_NOTIFICATION_ID = 1001;
+
+    // المفتاح السري الخاص بك (غيّره متى ما شئت واجعله مطابقاً لمولّد الأكواد)
+    private static final String SECRET_SALT = "AM_DRIVE_CHANGE_THIS_SECRET_2026";
 
     private static final String[] CATEGORIES = {
             "وقود", "غسيل", "زيوت وفلاتر", "إصلاحات", "إطارات", "أخرى"
@@ -103,6 +114,7 @@ public class MainActivity extends AppCompatActivity {
     private final List<JSONObject> allExpenses = new ArrayList<>();
     private String selectedMonth = "";
     private boolean isUpdatingMonthSpinner = false;
+    private boolean appInitialized = false;
 
     private final ActivityResultLauncher<String> pickCarImageLauncher =
             registerForActivityResult(new ActivityResultContracts.GetContent(), this::handlePickedCarImage);
@@ -130,9 +142,157 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_main);
-
         prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+
+        String deviceId = getDeviceId();
+        String activatedDevice = prefs.getString(KEY_ACTIVATED_FOR_DEVICE, "");
+
+        if (!deviceId.equals(activatedDevice)) {
+            showActivationScreen(deviceId);
+            return;
+        }
+
+        startMainApp();
+    }
+
+    // ================= نظام التفعيل المرتبط بمعرف الجهاز =================
+
+    private String getDeviceId() {
+        String androidId = Settings.Secure.getString(getContentResolver(), Settings.Secure.ANDROID_ID);
+        if (androidId == null || androidId.trim().isEmpty()) {
+            androidId = Build.BOARD + "_" + Build.BRAND + "_" + Build.DEVICE;
+        }
+        String hash = sha256Hex("DEV|" + androidId.trim().toUpperCase(Locale.US) + "|" + SECRET_SALT);
+        return "AMD-" + hash.substring(0, 10).toUpperCase(Locale.US);
+    }
+
+    private String generateExpectedLicenseKey(String deviceId) {
+        String normalizedId = deviceId.trim().toUpperCase(Locale.US);
+        String hash = sha256Hex("LIC|" + normalizedId + "|" + SECRET_SALT).toUpperCase(Locale.US);
+        return hash.substring(0, 4) + "-" + hash.substring(4, 8) + "-" + hash.substring(8, 12);
+    }
+
+    private String sha256Hex(String input) {
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            byte[] bytes = digest.digest(input.getBytes(StandardCharsets.UTF_8));
+            StringBuilder hex = new StringBuilder();
+            for (byte b : bytes) {
+                String h = Integer.toHexString(0xff & b);
+                if (h.length() == 1) hex.append('0');
+                hex.append(h);
+            }
+            return hex.toString();
+        } catch (Exception e) {
+            return "0000000000000000";
+        }
+    }
+
+    private void showActivationScreen(final String deviceId) {
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setBackgroundColor(Color.parseColor("#F3F5F8"));
+        root.setPadding(40, 64, 40, 40);
+
+        TextView tvTitle = new TextView(this);
+        tvTitle.setText("AM Drive");
+        tvTitle.setTextColor(Color.parseColor("#C62828"));
+        tvTitle.setTextSize(28sp);
+        tvTitle.setTypeface(tvTitle.getTypeface(), Typeface.BOLD);
+        root.addView(tvTitle);
+
+        TextView tvSubtitle = new TextView(this);
+        tvSubtitle.setText("تفعيل التطبيق لمرة واحدة على هذا الجهاز");
+        tvSubtitle.setTextColor(Color.parseColor("#495057"));
+        tvSubtitle.setTextSize(14sp);
+        tvSubtitle.setPadding(0, 6, 0, 24);
+        root.addView(tvSubtitle);
+
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setBackgroundResource(R.drawable.bg_card_am);
+        card.setPadding(32, 32, 32, 32);
+
+        TextView tvIdLabel = new TextView(this);
+        tvIdLabel.setText("معرّف الجهاز (Device ID):");
+        tvIdLabel.setTextColor(Color.parseColor("#212529"));
+        tvIdLabel.setTextSize(13sp);
+        tvIdLabel.setTypeface(tvIdLabel.getTypeface(), Typeface.BOLD);
+        card.addView(tvIdLabel);
+
+        TextView tvDeviceIdValue = new TextView(this);
+        tvDeviceIdValue.setText(deviceId);
+        tvDeviceIdValue.setTextColor(Color.parseColor("#8E0000"));
+        tvDeviceIdValue.setTextSize(20sp);
+        tvDeviceIdValue.setTypeface(tvDeviceIdValue.getTypeface(), Typeface.BOLD);
+        tvDeviceIdValue.setPadding(0, 12, 0, 16);
+        card.addView(tvDeviceIdValue);
+
+        Button btnCopyId = new Button(this);
+        btnCopyId.setText("نسخ معرّف الجهاز");
+        btnCopyId.setBackgroundTintList(ColorStateList.valueOf(Color.parseColor("#455A64")));
+        btnCopyId.setTextColor(Color.WHITE);
+        btnCopyId.setOnClickListener(v -> {
+            ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+            if (cm != null) {
+                cm.setPrimaryClip(ClipData.newPlainText("AM Drive Device ID", deviceId));
+                Toast.makeText(this, "تم نسخ معرّف الجهاز", Toast.LENGTH_SHORT).show();
+            }
+        });
+        card.addView(btnCopyId);
+
+        TextView tvKeyLabel = new TextView(this);
+        tvKeyLabel.setText("أدخل كود التفعيل:");
+        tvKeyLabel.setTextColor(Color.parseColor("#212529"));
+        tvKeyLabel.setTextSize(13sp);
+        tvKeyLabel.setTypeface(tvKeyLabel.getTypeface(), Typeface.BOLD);
+        tvKeyLabel.setPadding(0, 24, 0, 8);
+        card.addView(tvKeyLabel);
+
+        final EditText etLicenseKey = new EditText(this);
+        etLicenseKey.setHint("XXXX-XXXX-XXXX");
+        etLicenseKey.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS);
+        card.addView(etLicenseKey);
+
+        Button btnActivate = new Button(this);
+        btnActivate.setText("تفعيل التطبيق");
+        btnActivate.setBackgroundTintList(ColorStateList.valueOf(Color.parseColor("#C62828")));
+        btnActivate.setTextColor(Color.WHITE);
+        btnActivate.setTypeface(btnActivate.getTypeface(), Typeface.BOLD);
+
+        LinearLayout.LayoutParams actParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+        );
+        actParams.setMargins(0, 20, 0, 0);
+        btnActivate.setLayoutParams(actParams);
+
+        btnActivate.setOnClickListener(v -> {
+            String entered = etLicenseKey.getText().toString().trim().toUpperCase(Locale.US);
+            String expected = generateExpectedLicenseKey(deviceId);
+
+            if (entered.equals(expected)) {
+                prefs.edit().putString(KEY_ACTIVATED_FOR_DEVICE, deviceId).apply();
+                Toast.makeText(this, "تم تفعيل AM Drive بنجاح!", Toast.LENGTH_SHORT).show();
+                startMainApp();
+            } else {
+                Toast.makeText(this, "كود التفعيل غير صحيح لهذا الجهاز", Toast.LENGTH_SHORT).show();
+            }
+        });
+
+        card.addView(btnActivate);
+        root.addView(card);
+
+        setContentView(root);
+    }
+
+    // ================= تشغيل التطبيق الرئيسي =================
+
+    private void startMainApp() {
+        if (appInitialized) return;
+        appInitialized = true;
+
+        setContentView(R.layout.activity_main);
 
         initViews();
         loadExpensesFromPrefs();
