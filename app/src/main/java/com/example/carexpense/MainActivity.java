@@ -148,7 +148,7 @@ public class MainActivity extends AppCompatActivity {
         );
     }
 
-    public String getDeviceId() {
+    public String getAmDeviceId() {
         String id = Settings.Secure.getString(getContentResolver(), Settings.Secure.ANDROID_ID);
         return (id == null || id.trim().isEmpty()) ? "UNKNOWN_DEVICE" : id.trim().toUpperCase(Locale.US);
     }
